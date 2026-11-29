@@ -1,6 +1,8 @@
 // Booking: pick a day and a free time, then request the appointment (signing in first if needed).
 document.addEventListener('DOMContentLoaded', async () => {
     const {$, tr, api, showError, busy} = Shc;
+    // A Latin name inside an Arabic sentence (or the other way round) keeps its brackets and full stop in place.
+    const isolate = text => `\u2068${text}\u2069`;
     const params = new URLSearchParams(window.location.search);
     const doctorId = params.get('doctor') || '';
     // "Move to another time" from My appointments: the same page picks the new time (src/appointment-comfort.js).
@@ -8,7 +10,7 @@ document.addEventListener('DOMContentLoaded', async () => {
     const TZ = 'Asia/Damascus';
     let doctor, me = null, catalog, slots = [], from = null, days = 14, day = null, chosen = params.get('slot');
     const el = (tag, props = {}) => Object.assign(document.createElement(tag), props);
-    const locale = () => Shc.lang === 'ar' ? 'ar' : 'en-GB';
+    const locale = Shc.locale;
     const dayName = (date, style = 'short') => new Date(date + 'T12:00:00Z').toLocaleDateString(locale(), {weekday: style, day: 'numeric', month: style === 'short' ? 'short' : 'long', timeZone: 'UTC'});
     const timeOf = iso => new Date(iso).toLocaleTimeString(locale(), {hour: '2-digit', minute: '2-digit', timeZone: TZ});
 
@@ -47,7 +49,7 @@ document.addEventListener('DOMContentLoaded', async () => {
         $('docClinic').textContent = [doctor.clinic_name, doctor.clinic_address, doctor.area, gov].filter(Boolean).join(' · ');
         $('docBio').hidden = !doctor.bio;
         $('docBio').textContent = doctor.bio || '';
-        document.title = `${doctor.name} — ${tr('Book an appointment', 'احجز موعداً')}`;
+        document.title = `${isolate(doctor.name)} — ${tr('Book an appointment', 'احجز موعداً')}`;
     }
 
     function renderForWhom() {
@@ -82,7 +84,7 @@ document.addEventListener('DOMContentLoaded', async () => {
     }
     function renderShareItems() {
         $('shareOnBook').hidden = !shareItems.length;
-        const date = iso => new Date(iso).toLocaleDateString(Shc.lang === 'ar' ? 'ar' : 'en-GB', {day: 'numeric', month: 'short', year: 'numeric', timeZone: 'Asia/Damascus'});
+        const date = iso => new Date(iso).toLocaleDateString(Shc.locale(), {day: 'numeric', month: 'short', year: 'numeric', timeZone: 'Asia/Damascus'});
         const checked = new Set([...$('shareList').querySelectorAll('input:checked')].map(i => i.value));
         $('shareList').replaceChildren(...shareItems.map(item => {
             const box = el('input', {type: 'checkbox', value: item.id, id: 'book-share-' + item.id, checked: checked.has(item.id)});
@@ -128,7 +130,7 @@ document.addEventListener('DOMContentLoaded', async () => {
             return b;
         }) : [el('p', {className: 'empty-row', textContent: slots.length ? '' : tr('No free times in these days. Try later days.', 'لا توجد أوقات متاحة في هذه الأيام. جرّب أياماً لاحقة.')})]));
         const slot = slots.find(s => s.starts_at === chosen);
-        $('chosen').textContent = slot ? `${dayName(slot.date, 'long')} · ${timeOf(slot.starts_at)}` : tr('Choose a time on the left.', 'اختر وقتاً من القائمة.');
+        $('chosen').textContent = slot ? `${dayName(slot.date, 'long')} · ${timeOf(slot.starts_at)}` : tr('Choose a time from the list.', 'اختر وقتاً من القائمة.');
         $('bookButton').disabled = !slot;
         $('signInFirst').hidden = Boolean(me);
         $('notPatient').hidden = !me || me.role === 'patient';
@@ -161,7 +163,20 @@ document.addEventListener('DOMContentLoaded', async () => {
         relabel($('bookButton'), 'Move my appointment to this time', 'انقل موعدي إلى هذا الوقت');
         relabel($('doneHeading'), 'Appointment moved', 'تم نقل الموعد');
         $('reason').closest('.field').hidden = true;
+        $('forNameField').hidden = true;
         $('shareOnBook').remove();
+        const mine = await api('/api/appointments/mine');
+        const current = mine.ok && mine.data.appointments.find(a => a.id === moveId);
+        if (current) {
+            const note = el('p', {className: 'msg info', role: 'status'});
+            const show = () => {
+                const at = new Date(current.starts_at).toLocaleString(Shc.locale(), {weekday: 'long', day: 'numeric', month: 'long', hour: '2-digit', minute: '2-digit', timeZone: 'Asia/Damascus'});
+                note.textContent = tr(`You are moving your appointment on ${at}. Choose the new time.`, `تنقل موعدك في ${at}. اختر الوقت الجديد.`);
+            };
+            show();
+            document.addEventListener('shc:language', show);
+            $('booking').prepend(note);
+        }
     }
 
     // Waiting list: told by notification and email when a time with this doctor becomes free.
@@ -192,14 +207,15 @@ document.addEventListener('DOMContentLoaded', async () => {
             const slot = slots.find(s => s.starts_at === chosen);
             $('booking').hidden = true;
             $('done').hidden = false;
-            $('doneText').textContent = tr(`Your appointment with ${doctor.name} is now on ${dayName(slot.date, 'long')} at ${timeOf(slot.starts_at)}. The doctor confirms the new time; until then it shows as waiting.`,
-                `أصبح موعدك لدى ${doctor.name} ${dayName(slot.date, 'long')} الساعة ${timeOf(slot.starts_at)}. يؤكد الطبيب الوقت الجديد، وحتى ذلك يظهر الموعد بانتظار التأكيد.`);
+            $('doneText').textContent = tr(`Your appointment with ${isolate(doctor.name)} is now on ${dayName(slot.date, 'long')} at ${timeOf(slot.starts_at)}. The doctor confirms the new time; until then it shows as waiting.`,
+                `أصبح موعدك لدى ${isolate(doctor.name)} ${dayName(slot.date, 'long')} الساعة ${timeOf(slot.starts_at)}. يؤكد الطبيب الوقت الجديد، وحتى ذلك يظهر الموعد بانتظار التأكيد.`);
             $('done').focus();
             return;
         }
         const shared = [...$('shareList').querySelectorAll('input:checked')].map(i => i.value);
         const mode = doctor.video ? document.querySelector('input[name="mode"]:checked')?.value || 'in_person' : 'in_person';
         const res = await api('/api/appointments', {doctor_id: doctorId, starts_at: chosen, reason: $('reason').value, mode, ...(subject && {subject_id: subject}),
+            ...($('forName').value.trim() && {for_name: $('forName').value}),
             ...(shared.length && {share_item_ids: shared})});
         busy($('bookButton'), false);
         if (!res.ok) {
@@ -210,8 +226,8 @@ document.addEventListener('DOMContentLoaded', async () => {
         const slot = slots.find(s => s.starts_at === chosen);
         $('booking').hidden = true;
         $('done').hidden = false;
-        $('doneText').textContent = tr(`Your request for ${dayName(slot.date, 'long')} at ${timeOf(slot.starts_at)} with ${doctor.name} has been sent. You can follow it under "My appointments", where it shows as confirmed once the doctor accepts.`,
-            `أُرسل طلبك لموعد ${dayName(slot.date, 'long')} الساعة ${timeOf(slot.starts_at)} لدى ${doctor.name}. يمكنك متابعته في «مواعيدي»، وسيظهر مؤكداً عند قبول الطبيب.`);
+        $('doneText').textContent = tr(`Your request for ${dayName(slot.date, 'long')} at ${timeOf(slot.starts_at)} with ${isolate(doctor.name)} has been sent. You can follow it under "My appointments", where it shows as confirmed once the doctor accepts.`,
+            `أُرسل طلبك لموعد ${dayName(slot.date, 'long')} الساعة ${timeOf(slot.starts_at)} لدى ${isolate(doctor.name)}. يمكنك متابعته في «مواعيدي»، وسيظهر مؤكداً عند قبول الطبيب.`);
         if (mode === 'video') $('doneText').textContent += tr(' It is a video call: open it from "My appointments" up to 15 minutes before.',
             ' الموعد مكالمة فيديو: افتحها من «مواعيدي» قبل الموعد بـ15 دقيقة.');
         const child = profiles.find(p => p.id === subject);
@@ -228,7 +244,7 @@ document.addEventListener('DOMContentLoaded', async () => {
         $('reviewsBox').hidden = false;
         const s = reviews.summary;
         $('reviewsSummary').textContent = s.average !== null ? tr(`${s.average} of 5 from ${s.count} reviews`, `${s.average} من 5 من ${s.count} تقييمات`) : tr(`${s.count} reviews`, `${s.count} تقييمات`);
-        const date = iso => new Date(iso).toLocaleDateString(Shc.lang === 'ar' ? 'ar' : 'en-GB', {month: 'long', year: 'numeric', timeZone: TZ});
+        const date = iso => new Date(iso).toLocaleDateString(Shc.locale(), {month: 'long', year: 'numeric', timeZone: TZ});
         $('reviewsList').replaceChildren(...reviews.reviews.slice(0, 10).map(r => {
             const stars = el('p', {className: 'stars', textContent: '★'.repeat(r.rating) + '☆'.repeat(5 - r.rating)});
             stars.setAttribute('role', 'img');

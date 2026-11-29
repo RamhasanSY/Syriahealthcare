@@ -6,7 +6,7 @@ document.addEventListener('DOMContentLoaded', async () => {
         node.append(...children);
         return node;
     };
-    const syp = n => new Intl.NumberFormat(Shc.lang === 'ar' ? 'ar-SY' : 'en-GB').format(n) + ' ' + tr('SYP', 'ل.س');
+    const syp = n => new Intl.NumberFormat(Shc.locale()).format(n) + ' ' + tr('SYP', 'ل.س');
     const catalog = (await api('/api/catalog')).data;
     let data = null, ticket = 0;
     const params = new URLSearchParams(window.location.search);

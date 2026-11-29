@@ -7,7 +7,7 @@ document.addEventListener('DOMContentLoaded', async () => {
         node.append(...children);
         return node;
     };
-    const locale = () => Shc.lang === 'ar' ? 'ar' : 'en-GB';
+    const locale = Shc.locale;
     const hour = iso => new Date(iso).toLocaleTimeString(locale(), {hour: '2-digit', minute: '2-digit', timeZone: TZ});
     const dayName = date => new Date(date + 'T12:00:00Z').toLocaleDateString(locale(), {weekday: 'long', day: 'numeric', month: 'long', timeZone: 'UTC'});
     const localDay = ms => new Date(ms).toLocaleDateString('en-CA', {timeZone: TZ});
@@ -30,7 +30,13 @@ document.addEventListener('DOMContentLoaded', async () => {
     function card(p) {
         const li = el('li', {className: 'appt'});
         const place = [p.address, p.area, catalog.governorates[p.governorate] ? tr(...catalog.governorates[p.governorate]) : ''].filter(Boolean).join(' · ');
-        if (p.starts_at) li.append(el('span', {className: 'pill ok', textContent: tr(`${hour(p.starts_at)} to ${hour(p.ends_at)}`, `من ${hour(p.starts_at)} إلى ${hour(p.ends_at)}`)}));
+        if (p.starts_at) {
+            // "20:00 to 08:00" alone reads as tonight; a duty from yesterday evening or into the next morning names its days.
+            const shown = data.date || localDay(Date.now());
+            const at = iso => localDay(Date.parse(iso)) === shown ? hour(iso)
+                : `${new Date(iso).toLocaleDateString(locale(), {weekday: 'long', timeZone: TZ})} ${hour(iso)}`;
+            li.append(el('span', {className: 'pill ok', textContent: tr(`${at(p.starts_at)} to ${at(p.ends_at)}`, `من ${at(p.starts_at)} إلى ${at(p.ends_at)}`)}));
+        }
         li.append(el('h3', {textContent: p.name, dir: 'auto'}), el('p', {className: 'muted-small', textContent: place, dir: 'auto'}));
         if (p.phone) li.append(el('p', {className: 'muted-small'}, tr('Phone: ', 'الهاتف: '), el('a', {href: 'tel:' + p.phone, dir: 'ltr', textContent: p.phone})));
         if (p.note) li.append(el('p', {className: 'appt-reason', textContent: p.note, dir: 'auto'}));
@@ -59,8 +65,10 @@ document.addEventListener('DOMContentLoaded', async () => {
         $('later').replaceChildren(...data.later.map(card));
         $('allDayBox').hidden = !data.open_24h.length;
         $('allDay').replaceChildren(...data.open_24h.map(card));
-        const n = data.on_duty.length + data.open_24h.length;
-        $('count').textContent = tr(`${n} pharmacies open`, `${n} صيدلية مفتوحة`);
+        // A 24-hour pharmacy with a duty entered as well is still one pharmacy.
+        const n = new Set([...data.on_duty, ...data.open_24h].map(p => p.facility_id)).size;
+        $('count').textContent = Shc.plural(n, ['{n} pharmacy open', '{n} pharmacies open'],
+            ['صيدلية واحدة مفتوحة', 'صيدليتان مفتوحتان', '{n} صيدليات مفتوحة', '{n} صيدلية مفتوحة']);
     }
 
     fill();

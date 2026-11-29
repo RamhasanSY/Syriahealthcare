@@ -1,27 +1,46 @@
 <!doctype html>
-<html lang="ar" dir="rtl" data-title-en="SyriaHC — sign in" data-title-ar="صحة تك — تسجيل الدخول">
+<html lang="ar" dir="rtl" data-title-en="SyriaHC" data-title-ar="صحة تك">
 <head>
 <meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><meta name="theme-color" content="#1a3a5c">
-<title>صحة تك — تسجيل الدخول</title>
+<title>صحة تك</title>
 <link rel="manifest" href="/manifest.webmanifest"><link rel="apple-touch-icon" href="/assets/apple-touch-icon.png">
 <link rel="icon" href="/assets/favicon.svg" type="image/svg+xml"><link rel="stylesheet" href="/assets/app.css">
 <script src="/assets/common.js" defer></script>
+<script src="/assets/home.js" defer></script>
 </head>
 <body>
 <a class="skip" href="#main" data-en="Skip to content" data-ar="انتقل إلى المحتوى">انتقل إلى المحتوى</a>
 <header class="top"><div class="top-inner"><a class="brand" href="/"><img src="/assets/logo.svg" alt=""><span data-en="SyriaHC" data-ar="صحة تك">صحة تك</span></a><div class="top-actions"><button class="lang" id="langToggle" type="button">English</button></div></div></header>
 <main id="main" class="wrap">
-  <h1 data-en="Welcome" data-ar="أهلاً بك">أهلاً بك</h1>
-  <p class="lead" data-en="Book appointments with approved doctors, or manage your practice, lab or hospital. Choose how you want to continue." data-ar="احجز مواعيد مع أطباء معتمدين، أو أدر عيادتك أو مخبرك أو مشفاك. اختر طريقة المتابعة.">احجز مواعيد مع أطباء معتمدين، أو أدر عيادتك أو مخبرك أو مشفاك. اختر طريقة المتابعة.</p>
-  <p><a class="btn wide-btn" href="/doctors" data-en="Find a doctor and book an appointment" data-ar="ابحث عن طبيب واحجز موعداً">ابحث عن طبيب واحجز موعداً</a></p>
-  <div class="choices">
-    <a class="choice" href="/login"><span class="icon" aria-hidden="true">🙂</span><h2 data-en="I am a patient" data-ar="أنا مريض">أنا مريض</h2><p data-en="Sign in with your email address. We send you a code — no password needed." data-ar="سجّل الدخول ببريدك الإلكتروني. نرسل لك رمزاً، دون كلمة مرور.">سجّل الدخول ببريدك الإلكتروني. نرسل لك رمزاً، دون كلمة مرور.</p></a>
-    <a class="choice" href="/staff"><span class="icon" aria-hidden="true">🩺</span><h2 data-en="I am a doctor" data-ar="أنا طبيب">أنا طبيب</h2><p data-en="Sign in or create your doctor account with email and password. New doctors are checked before they appear to patients." data-ar="سجّل الدخول أو أنشئ حساب طبيب بالبريد الإلكتروني وكلمة المرور. نتحقق من الأطباء الجدد قبل ظهورهم للمرضى.">سجّل الدخول أو أنشئ حساب طبيب بالبريد الإلكتروني وكلمة المرور. نتحقق من الأطباء الجدد قبل ظهورهم للمرضى.</p></a>
-    <a class="choice" href="/staff#register-lab"><span class="icon" aria-hidden="true">🏥</span><h2 data-en="I run a lab, hospital or clinic" data-ar="أدير مخبراً أو مشفى أو مركزاً طبياً">أدير مخبراً أو مشفى أو مركزاً طبياً</h2><p data-en="List your lab, imaging centre, hospital, clinic, pharmacy or blood bank on syriahc.com for free. We check your operating licence first." data-ar="أدرج مخبرك أو مركز الأشعة أو المشفى أو المركز الطبي أو الصيدلية أو بنك الدم مجاناً على syriahc.com. نتحقق من ترخيصك أولاً.">أدرج مخبرك أو مركز الأشعة أو المشفى أو المركز الطبي أو الصيدلية أو بنك الدم مجاناً على syriahc.com. نتحقق من ترخيصك أولاً.</p></a>
+  <h1 id="greeting" data-en="Welcome" data-ar="أهلاً بك">أهلاً بك</h1>
+  <p class="lead" data-en="Find approved doctors, pharmacies on duty and lab prices, and book appointments." data-ar="ابحث عن أطباء معتمدين وصيدليات مناوبة وأسعار التحاليل، واحجز مواعيدك.">ابحث عن أطباء معتمدين وصيدليات مناوبة وأسعار التحاليل، واحجز مواعيدك.</p>
+
+  <section id="signedIn" hidden>
+    <div class="actions" id="myLinks"></div>
+  </section>
+
+  <h2 data-en="Services" data-ar="الخدمات">الخدمات</h2>
+  <div class="choices services">
+    <a class="choice" href="/doctors"><span class="icon" aria-hidden="true">🩺</span><h3 data-en="Find a doctor" data-ar="ابحث عن طبيب">ابحث عن طبيب</h3><p data-en="Approved doctors by specialty and governorate. Book a time online." data-ar="أطباء معتمدون حسب الاختصاص والمحافظة. احجز وقتاً عبر الإنترنت.">أطباء معتمدون حسب الاختصاص والمحافظة. احجز وقتاً عبر الإنترنت.</p></a>
+    <a class="choice" href="/on-duty"><span class="icon" aria-hidden="true">💊</span><h3 data-en="Pharmacies on duty" data-ar="الصيدليات المناوبة">الصيدليات المناوبة</h3><p data-en="Which pharmacy is open now, tonight or on another day." data-ar="أي صيدلية مفتوحة الآن أو الليلة أو في يوم آخر.">أي صيدلية مفتوحة الآن أو الليلة أو في يوم آخر.</p></a>
+    <a class="choice" href="/packages"><span class="icon" aria-hidden="true">🧪</span><h3 data-en="Lab tests and prices" data-ar="التحاليل والأسعار">التحاليل والأسعار</h3><p data-en="Compare lab packages and prices; some labs come to your home." data-ar="قارن باقات التحاليل وأسعارها؛ بعض المخابر تأتي إلى منزلك.">قارن باقات التحاليل وأسعارها؛ بعض المخابر تأتي إلى منزلك.</p></a>
+    <a class="choice" href="/blood"><span class="icon" aria-hidden="true">🩸</span><h3 data-en="Blood donation calls" data-ar="نداءات التبرع بالدم">نداءات التبرع بالدم</h3><p data-en="Hospitals and blood banks that need donors now." data-ar="مشافٍ وبنوك دم تحتاج متبرعين الآن.">مشافٍ وبنوك دم تحتاج متبرعين الآن.</p></a>
+    <a class="choice" href="https://syriahc.com/"><span class="icon" aria-hidden="true">🏥</span><h3 data-en="Hospitals, labs and pharmacies" data-ar="المشافي والمخابر والصيدليات">المشافي والمخابر والصيدليات</h3><p data-en="The full directory with addresses and phone numbers, on syriahc.com." data-ar="الدليل الكامل بالعناوين وأرقام الهواتف، على syriahc.com.">الدليل الكامل بالعناوين وأرقام الهواتف، على syriahc.com.</p></a>
+    <a class="choice" href="https://syriahc.com/emergency.html"><span class="icon" aria-hidden="true">🚑</span><h3 data-en="Emergency numbers" data-ar="أرقام الطوارئ">أرقام الطوارئ</h3><p data-en="Ambulance, police and fire brigade." data-ar="الإسعاف والشرطة والإطفاء.">الإسعاف والشرطة والإطفاء.</p></a>
   </div>
+
+  <section id="signIn" aria-labelledby="signInHeading">
+    <h2 id="signInHeading" data-en="Sign in" data-ar="تسجيل الدخول">تسجيل الدخول</h2>
+    <div class="choices">
+      <a class="choice" href="/login"><span class="icon" aria-hidden="true">🙂</span><h3 data-en="I am a patient" data-ar="أنا مريض">أنا مريض</h3><p data-en="Sign in with your email address. We send you a code — no password needed." data-ar="سجّل الدخول ببريدك الإلكتروني. نرسل لك رمزاً، دون كلمة مرور.">سجّل الدخول ببريدك الإلكتروني. نرسل لك رمزاً، دون كلمة مرور.</p></a>
+      <a class="choice" href="/staff"><span class="icon" aria-hidden="true">👩‍⚕️</span><h3 data-en="I am a doctor" data-ar="أنا طبيب">أنا طبيب</h3><p data-en="Sign in or create your doctor account with email and password. New doctors are checked before they appear to patients." data-ar="سجّل الدخول أو أنشئ حساب طبيب بالبريد الإلكتروني وكلمة المرور. نتحقق من الأطباء الجدد قبل ظهورهم للمرضى.">سجّل الدخول أو أنشئ حساب طبيب بالبريد الإلكتروني وكلمة المرور. نتحقق من الأطباء الجدد قبل ظهورهم للمرضى.</p></a>
+      <a class="choice" href="/staff"><span class="icon" aria-hidden="true">🏨</span><h3 data-en="I run a lab, pharmacy, hospital or clinic" data-ar="أدير مخبراً أو صيدلية أو مشفى أو مركزاً طبياً">أدير مخبراً أو صيدلية أو مشفى أو مركزاً طبياً</h3><p data-en="Sign in, or list your facility for free. We check your operating licence first." data-ar="سجّل الدخول، أو أدرج منشأتك مجاناً. نتحقق من ترخيصك أولاً.">سجّل الدخول، أو أدرج منشأتك مجاناً. نتحقق من ترخيصك أولاً.</p></a>
+    </div>
+  </section>
+
   <div class="install-app" id="installApp" hidden><button class="btn ghost" id="installButton" type="button" hidden data-en="Install the app on this device" data-ar="ثبّت التطبيق على هذا الجهاز">ثبّت التطبيق على هذا الجهاز</button><p id="installIos" hidden data-en="Use it like an app: tap Share, then “Add to Home Screen”." data-ar="استخدمه كتطبيق: اضغط زر المشاركة ثم «إضافة إلى الشاشة الرئيسية».">استخدمه كتطبيق: اضغط زر المشاركة ثم «إضافة إلى الشاشة الرئيسية».</p></div>
-  <p class="hint medical-note" data-en="SyriaHC helps you find care and keep your records. It does not replace a doctor's advice. In an emergency, call the emergency services or go to the nearest hospital." data-ar="تساعدك صحة تك على إيجاد الرعاية وحفظ سجلاتك، ولا تغني عن نصيحة الطبيب. في حالة الطوارئ اتصل بالإسعاف أو توجّه إلى أقرب مشفى.">تساعدك صحة تك على إيجاد الرعاية وحفظ سجلاتك، ولا تغني عن نصيحة الطبيب. في حالة الطوارئ اتصل بالإسعاف أو توجّه إلى أقرب مشفى.</p>
+  <p class="hint medical-note" data-en="SyriaHC helps you find care. It does not replace a doctor's advice. In an emergency, call the emergency services or go to the nearest hospital." data-ar="تساعدك صحة تك على إيجاد الرعاية، ولا تغني عن نصيحة الطبيب. في حالة الطوارئ اتصل بالإسعاف أو توجّه إلى أقرب مشفى.">تساعدك صحة تك على إيجاد الرعاية، ولا تغني عن نصيحة الطبيب. في حالة الطوارئ اتصل بالإسعاف أو توجّه إلى أقرب مشفى.</p>
 </main>
-<footer><div class="wrap"><a href="https://syriahc.com/" data-en="← Back to syriahc.com" data-ar="العودة إلى الموقع ←">العودة إلى الموقع ←</a><a href="/privacy" data-en="Privacy policy" data-ar="سياسة الخصوصية">سياسة الخصوصية</a><a href="/imprint" data-en="Operator" data-ar="الجهة المشغّلة">الجهة المشغّلة</a></div></footer>
+<footer><div class="wrap"><a href="https://syriahc.com/" data-en="← Back to syriahc.com" data-ar="→ العودة إلى الموقع">→ العودة إلى الموقع</a><a href="/privacy" data-en="Privacy policy" data-ar="سياسة الخصوصية">سياسة الخصوصية</a><a href="/imprint" data-en="Operator" data-ar="الجهة المشغّلة">الجهة المشغّلة</a></div></footer>
 </body>
 </html>

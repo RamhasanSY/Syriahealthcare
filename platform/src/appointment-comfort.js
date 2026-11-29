@@ -10,6 +10,7 @@ import {audit, transaction, tryLock} from './db.js';
 import {sendAppointmentUpdate, whatsappReaches} from './messaging.js';
 import {enqueueEmail} from './outbox.js';
 import {pushToUser} from './push.js';
+import {emailDoctor} from './appointments.js';
 import {slotsFor} from './schedule.js';
 import {BOOKING_DAYS_AFTER} from './sharing.js';
 import {localDate} from './slots.js';
@@ -189,6 +190,7 @@ export default async function appointmentComfortRoutes(app) {
                 details: {from: current.starts_at.toISOString(), to: moved.starts_at.toISOString()}, ip: request.ip});
             await pushToUser(app, moved.doctor_id, {title: ['A patient moved an appointment', 'نقل مريض موعده'],
                 body: ['Open your appointments to confirm the new time.', 'افتح المواعيد لتأكيد الوقت الجديد.'], url: '/dashboard', tag: 'requests'});
+            await emailDoctor(app, moved.doctor_id, 'rescheduled', moved.starts_at, current.starts_at);
             await notifyWaitlist(app, current.doctor_id, current.starts_at);
             return {appointment: {id: moved.id, status: moved.status, starts_at: moved.starts_at, ends_at: moved.ends_at, reschedule_count: moved.reschedule_count}};
         });

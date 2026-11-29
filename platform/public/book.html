@@ -11,7 +11,7 @@
 <a class="skip" href="#main" data-en="Skip to content" data-ar="انتقل إلى المحتوى">انتقل إلى المحتوى</a>
 <header class="top"><div class="top-inner"><a class="brand" href="/"><img src="/assets/logo.svg" alt=""><span data-en="SyriaHC" data-ar="صحة تك">صحة تك</span></a><div class="top-actions"><a class="btn ghost" href="/account" data-en="My account" data-ar="حسابي">حسابي</a><button class="lang" id="langToggle" type="button">English</button></div></div></header>
 <main id="main" class="wrap wide" aria-busy="true">
-  <a class="back" href="/doctors" data-en="← All doctors" data-ar="كل الأطباء ←">كل الأطباء ←</a>
+  <a class="back" href="/doctors" data-en="← All doctors" data-ar="→ كل الأطباء">→ كل الأطباء</a>
   <div class="card notfound" id="notFound" hidden><h1 data-en="Doctor not found" data-ar="الطبيب غير موجود">الطبيب غير موجود</h1><p data-en="This doctor may no longer be taking bookings." data-ar="ربما لم يعد هذا الطبيب يستقبل حجوزات.">ربما لم يعد هذا الطبيب يستقبل حجوزات.</p><a class="btn" href="/doctors" data-en="Find another doctor" data-ar="ابحث عن طبيب آخر">ابحث عن طبيب آخر</a></div>
 
   <div id="booking" hidden>
@@ -42,10 +42,10 @@
         <p class="chosen" id="chosen" role="status"></p>
         <div class="msg error" id="bookError" role="alert" tabindex="-1" hidden></div>
         <div id="signInFirst" hidden>
-          <p data-en="Sign in with your mobile number to book. It takes less than a minute and you will come straight back here." data-ar="سجّل الدخول برقم جوالك للحجز. يستغرق ذلك أقل من دقيقة وستعود إلى هنا مباشرة.">سجّل الدخول برقم جوالك للحجز. يستغرق ذلك أقل من دقيقة وستعود إلى هنا مباشرة.</p>
+          <p data-en="Sign in to book. It takes less than a minute and you will come straight back here." data-ar="سجّل الدخول للحجز. يستغرق ذلك أقل من دقيقة وستعود إلى هنا مباشرة.">سجّل الدخول للحجز. يستغرق ذلك أقل من دقيقة وستعود إلى هنا مباشرة.</p>
           <a class="btn" id="signInLink" href="/login" data-en="Sign in to book" data-ar="سجّل الدخول للحجز">سجّل الدخول للحجز</a>
         </div>
-        <div id="notPatient" class="msg info" hidden data-en="Bookings are made from a patient account. Sign out and sign in with your mobile number to book." data-ar="يتم الحجز من حساب مريض. سجّل الخروج ثم ادخل برقم جوالك للحجز.">يتم الحجز من حساب مريض. سجّل الخروج ثم ادخل برقم جوالك للحجز.</div>
+        <div id="notPatient" class="msg info" hidden data-en="Bookings are made from a patient account. Sign out and sign in as a patient to book." data-ar="يتم الحجز من حساب مريض. سجّل الخروج ثم ادخل كمريض للحجز.">يتم الحجز من حساب مريض. سجّل الخروج ثم ادخل كمريض للحجز.</div>
         <form id="bookForm" novalidate hidden>
           <fieldset class="for-whom" id="forWhom" hidden><legend data-en="For whom?" data-ar="لمن الموعد؟">لمن الموعد؟</legend><div id="forWhomList"></div></fieldset>
           <details class="share-on-book" id="shareOnBook" hidden><summary data-en="Share entries of the health file with this doctor (optional)" data-ar="شارك وثائق من الملف الصحي مع هذا الطبيب (اختياري)">شارك وثائق من الملف الصحي مع هذا الطبيب (اختياري)</summary>
@@ -56,6 +56,7 @@
             <label class="check" for="modeClinic"><input type="radio" name="mode" id="modeClinic" value="in_person" checked><span data-en="At the clinic" data-ar="في العيادة">في العيادة</span></label>
             <label class="check" for="modeVideo"><input type="radio" name="mode" id="modeVideo" value="video"><span data-en="Video call (camera and microphone on your phone or computer)" data-ar="مكالمة فيديو (بكاميرا وميكروفون هاتفك أو حاسوبك)">مكالمة فيديو (بكاميرا وميكروفون هاتفك أو حاسوبك)</span></label>
           </fieldset>
+          <label class="field" id="forNameField"><span data-en="Who comes? Their name, if it is not you (optional)" data-ar="من سيحضر؟ اسمه إن لم تكن أنت (اختياري)">من سيحضر؟ اسمه إن لم تكن أنت (اختياري)</span><input type="text" id="forName" maxlength="80" dir="auto" autocomplete="off" data-placeholder-en="e.g. your child's name" data-placeholder-ar="مثلاً: اسم طفلك" placeholder="مثلاً: اسم طفلك"></label>
           <label class="field"><span data-en="Reason for the visit (optional)" data-ar="سبب الزيارة (اختياري)">سبب الزيارة (اختياري)</span><textarea id="reason" maxlength="300" rows="3" dir="auto" aria-describedby="reasonHint"></textarea><small id="reasonHint" data-en="Only this doctor sees it. Do not include anything you would not want the clinic to know." data-ar="لا يراه إلا هذا الطبيب. لا تكتب ما لا تريد أن تعرفه العيادة.">لا يراه إلا هذا الطبيب. لا تكتب ما لا تريد أن تعرفه العيادة.</small></label>
           <button class="btn" type="submit" id="bookButton" disabled data-en="Request this appointment" data-ar="اطلب هذا الموعد">اطلب هذا الموعد</button>
           <p class="hint" data-en="The doctor confirms your request. You can cancel any time before the appointment." data-ar="يؤكد الطبيب طلبك. يمكنك الإلغاء في أي وقت قبل الموعد.">يؤكد الطبيب طلبك. يمكنك الإلغاء في أي وقت قبل الموعد.</p>
@@ -78,6 +79,6 @@
     <div class="actions"><a class="btn" href="/appointments" data-en="My appointments" data-ar="مواعيدي">مواعيدي</a><a class="btn ghost" href="/doctors" data-en="Find another doctor" data-ar="ابحث عن طبيب آخر">ابحث عن طبيب آخر</a></div>
   </div>
 </main>
-<footer><div class="wrap"><a href="/doctors" data-en="← All doctors" data-ar="كل الأطباء ←">كل الأطباء ←</a><a href="/privacy" data-en="Privacy policy" data-ar="سياسة الخصوصية">سياسة الخصوصية</a><a href="/imprint" data-en="Operator" data-ar="الجهة المشغّلة">الجهة المشغّلة</a></div></footer>
+<footer><div class="wrap"><a href="/doctors" data-en="← All doctors" data-ar="→ كل الأطباء">→ كل الأطباء</a><a href="/privacy" data-en="Privacy policy" data-ar="سياسة الخصوصية">سياسة الخصوصية</a><a href="/imprint" data-en="Operator" data-ar="الجهة المشغّلة">الجهة المشغّلة</a></div></footer>
 </body>
 </html>

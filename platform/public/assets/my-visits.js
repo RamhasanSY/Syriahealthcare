@@ -6,7 +6,7 @@ document.addEventListener('DOMContentLoaded', async () => {
         node.append(...children);
         return node;
     };
-    const day = iso => new Date(iso + 'T12:00:00Z').toLocaleDateString(Shc.lang === 'ar' ? 'ar' : 'en-GB', {weekday: 'long', day: 'numeric', month: 'long'});
+    const day = iso => new Date(iso + 'T12:00:00Z').toLocaleDateString(Shc.locale(), {weekday: 'long', day: 'numeric', month: 'long'});
     const STATUS = {requested: ['Waiting for the lab to confirm', 'بانتظار تأكيد المخبر', 'wait'], confirmed: ['Confirmed', 'مؤكد', 'ok'],
         declined: ['The lab cannot come', 'اعتذر المخبر', 'off'], cancelled_by_patient: ['You cancelled', 'ألغيتَ الطلب', 'off'],
         cancelled_by_lab: ['Cancelled by the lab', 'ألغاه المخبر', 'off'], done: ['Samples taken', 'تم سحب العينات', 'off']};

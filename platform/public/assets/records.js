@@ -2,7 +2,7 @@
 document.addEventListener('DOMContentLoaded', async () => {
     const {$, tr, api, showError} = Shc;
     const el = (tag, props = {}) => Object.assign(document.createElement(tag), props);
-    const date = iso => new Date(iso).toLocaleDateString(Shc.lang === 'ar' ? 'ar' : 'en-GB', {day: 'numeric', month: 'long', year: 'numeric', timeZone: 'Asia/Damascus'});
+    const date = iso => new Date(iso).toLocaleDateString(Shc.locale(), {day: 'numeric', month: 'long', year: 'numeric', timeZone: 'Asia/Damascus'});
     const digits = s => s.replace(/[٠-٩]/g, d => '٠١٢٣٤٥٦٧٨٩'.indexOf(d)).replace(/\D/g, '');
 
     const res = await api('/api/doctor/records');

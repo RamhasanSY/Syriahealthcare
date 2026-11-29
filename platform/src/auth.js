@@ -73,16 +73,21 @@ async function trustedDevice(app, request, user) {
 }
 
 // Loads the signed-in user (if any) on every request. A doctor's confirmation older than STEP_UP_HOURS counts as missing.
-export async function loadSession(request) {
+export async function loadSession(request, reply) {
     request.user = null;
     const token = request.cookies[SESSION_COOKIE];
     if (!token || token.length > 100) return;
     const {rows: [user]} = await this.pg.query(
         `UPDATE sessions s SET last_seen = now() FROM users u
          WHERE s.token_hash = $1 AND s.expires_at > now() AND u.id = s.user_id AND u.disabled_at IS NULL
-         RETURNING u.*, s.token_hash, CASE WHEN u.role = 'doctor' AND s.second_factor_at < now() - make_interval(hours => $2)
+         RETURNING u.*, s.token_hash, s.expires_at AS session_expires_at, CASE WHEN u.role = 'doctor' AND s.second_factor_at < now() - make_interval(hours => $2)
              THEN NULL ELSE s.second_factor_at END AS second_factor_at`, [sha256(token), STEP_UP_HOURS]);
     if (!user) return;
+    const days = this.config.sessionDays.patient;
+    if (user.role === 'patient' && reply && new Date(user.session_expires_at).getTime() - Date.now() < days * 43_200_000) {
+        await this.pg.query('UPDATE sessions SET expires_at = now() + make_interval(days => $2) WHERE token_hash = $1', [user.token_hash, days]);
+        reply.setCookie(SESSION_COOKIE, token, {path: '/', httpOnly: true, sameSite: 'lax', secure: this.config.production, maxAge: days * 86400});
+    }
     if (user.role === 'doctor' && !user.second_factor_at && await trustedDevice(this, request, user)) {
         const {rows: [session]} = await this.pg.query('UPDATE sessions SET second_factor_at = now() WHERE token_hash = $1 RETURNING second_factor_at',
             [user.token_hash]);
@@ -463,10 +468,11 @@ export default async function authRoutes(app) {
         }
         const {rows: [user]} = await app.pg.query(`SELECT * FROM users WHERE email = $1 AND ${STAFF}`, [email]);
         const valid = await verifyPassword(request.body.password, user?.password_hash || dummyPasswordHash);
-        if (!user || !valid || user.disabled_at) {
+        if (!user || !valid) {
             await app.pg.query('INSERT INTO login_failures (email, ip) VALUES ($1, $2)', [email, clientAddress(request.ip)]);
             throw new HttpError(401, 'wrong_credentials', 'Email or password is not correct.');
         }
+        if (user.disabled_at) throw new HttpError(403, 'disabled', 'This account has been switched off. Please contact support.');
         await app.pg.query('DELETE FROM login_failures WHERE email = $1', [email]);
         if (!SECOND_FACTOR_ROLES.has(user.role)) {
             await startSession(app, request, reply, user);
@@ -635,7 +641,26 @@ export default async function authRoutes(app) {
     });
 
     app.get('/api/me', {preHandler: requireRole('patient', 'doctor', 'facility', 'admin')}, async request => ({user: publicUser(request.user),
-        second_factor: Boolean(request.user.second_factor_at)}));
+        second_factor: Boolean(request.user.second_factor_at), features: {health_file: app.config.healthFile}}));
+
+    // Own details: patients correct their name (doctors and facilities change names through review); everyone sets the
+    // language of emails and notifications, which otherwise stays what it was at sign-up.
+    app.post('/api/account/profile', {preHandler: requireRole('patient', 'doctor', 'facility', 'admin'), config: {rateLimit: {max: 20, timeWindow: '15 minutes'}},
+        schema: {body: {type: 'object', additionalProperties: false, properties: {name: {type: 'string', maxLength: 120}, language: {enum: ['ar', 'en']}}}}},
+    async request => {
+        const sets = [], values = [request.user.id];
+        if (request.body.name !== undefined) {
+            if (request.user.role !== 'patient') throw new HttpError(403, 'name_by_review', 'Doctors and facilities change their name in their profile.');
+            const name = request.body.name.trim().replace(/\s+/g, ' ');
+            if (name.length < 2) throw new HttpError(400, 'invalid_name', 'Please enter your name (at least 2 letters).');
+            sets.push(`name = $${values.push(name)}`);
+        }
+        if (request.body.language) sets.push(`language = $${values.push(request.body.language)}`);
+        if (!sets.length) return {user: publicUser(request.user)};
+        const {rows: [user]} = await app.pg.query(`UPDATE users SET ${sets.join(', ')} WHERE id = $1 RETURNING *`, values);
+        if (request.body.name !== undefined) await audit(app.pg, {actorId: user.id, action: 'account.name_changed', targetId: user.id, ip: request.ip});
+        return {user: publicUser(user)};
+    });
 }
 
 export {HttpError};

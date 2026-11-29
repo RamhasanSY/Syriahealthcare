@@ -1,6 +1,7 @@
 // Administrators switch staff accounts off and on again (stage 2a). A switched-off account cannot sign in, its sessions
 // end at once, and its public listing disappears (the directory only shows accounts without disabled_at).
 // Suspending a profile (doctors.js, facilities.js) hides the listing; disabling the account locks the person out entirely.
+import {endUpcomingAppointments} from './dashboard.js';
 import {HttpError, requireRole} from './auth.js';
 import {audit, transaction} from './db.js';
 import {sendEmail} from './notify.js';
@@ -51,7 +52,8 @@ export default async function accountRoutes(app) {
             return {...target, disabled_at: updated.disabled_at};
         });
         if (user.email) await sendEmail(app, user.email, accountEmail(user, disable, note));
-        return {account: {id: user.id, disabled_at: user.disabled_at}};
+        const ended = disable && user.role === 'doctor' ? await endUpcomingAppointments(app, request, user.id) : 0;
+        return {account: {id: user.id, disabled_at: user.disabled_at}, appointments_ended: ended};
     };
 
     app.post('/api/admin/users/:id/disable', options, change(true));

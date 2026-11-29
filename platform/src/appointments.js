@@ -7,6 +7,8 @@ import {audit, transaction, tryLock} from './db.js';
 import {slotsFor} from './schedule.js';
 import {localDate} from './slots.js';
 import {pushToUser} from './push.js';
+import {doctorAlertEmail, sendEmail} from './notify.js';
+import {smsTime} from './dashboard.js';
 import {notifyWaitlist} from './appointment-comfort.js';
 import {ratingSummaries} from './reviews.js';
 
@@ -33,7 +35,15 @@ export default async function appointmentRoutes(app) {
         if (specialty && Object.hasOwn(specialties, specialty)) where.push(`p.specialty = $${args.push(specialty)}`);
         if (governorate && Object.hasOwn(governorates, governorate)) where.push(`p.governorate = $${args.push(governorate)}`);
         // Arabic spelling variants match: shc_fold (migration 031) treats أ/إ/ا, ة/ه and ى/ي alike.
-        if (q?.trim()) where.push(`(shc_fold(u.name) LIKE shc_fold($${args.push('%' + q.trim().replace(/[%_\\]/g, '\\$&') + '%')}) OR shc_fold(p.clinic_name) LIKE shc_fold($${args.length}) OR shc_fold(p.area) LIKE shc_fold($${args.length}))`);
+        if (q?.trim()) {
+            const fold = text => String(text).toLowerCase().replace(/[\u064B-\u0652\u0670\u0640]/g, '').replace(/[أإآٱ]/g, 'ا').replace(/ة/g, 'ه').replace(/ى/g, 'ي');
+            const words = fold(q.trim());
+            const named = list => Object.entries(list).filter(([key, labels]) => words.length >= 3 && [key, ...labels].some(l => fold(l).includes(words))).map(([key]) => key);
+            const specialtyKeys = named(specialties), governorateKeys = named(governorates);
+            const text = `shc_fold(u.name) LIKE shc_fold($${args.push('%' + q.trim().replace(/[%_\\]/g, '\\$&') + '%')}) OR shc_fold(p.clinic_name) LIKE shc_fold($${args.length}) OR shc_fold(p.area) LIKE shc_fold($${args.length})`;
+            const extra = [specialtyKeys.length && `p.specialty = ANY($${args.push(specialtyKeys)})`, governorateKeys.length && `p.governorate = ANY($${args.push(governorateKeys)})`].filter(Boolean);
+            where.push(`(${[text, ...extra].join(' OR ')})`);
+        }
         const {rows} = await app.pg.query(
             `SELECT ${PUBLIC_DOCTOR} FROM users u JOIN doctor_profiles p ON p.user_id = u.id WHERE ${where.join(' AND ')} ORDER BY u.name LIMIT 200`, args);
         const ratings = await ratingSummaries(app.pg, rows.map(d => d.id));
@@ -57,11 +67,15 @@ export default async function appointmentRoutes(app) {
         schema: {body: {type: 'object', required: ['doctor_id', 'starts_at'], additionalProperties: false, properties: {
             doctor_id: {type: 'string', format: 'uuid'}, starts_at: {type: 'string', format: 'date-time'}, reason: {type: 'string', maxLength: 300},
             mode: {enum: ['in_person', 'video']},
+            // The person who comes, when it is not the account holder (for example a child).
+            for_name: {type: 'string', maxLength: 80},
             subject_id: {type: 'string', format: 'uuid'},
             // Entries of the health file to share with the doctor until 30 days after the appointment (stage 2c).
             share_item_ids: {type: 'array', maxItems: 100, uniqueItems: true, items: {type: 'string', format: 'uuid'}}
         }}}
     }, async (request, reply) => {
+        const forName = request.body.for_name?.trim() || null;
+        if (forName && forName.length < 2) throw new HttpError(400, 'invalid_for_name', 'Write the name of the person who comes, or leave it empty.');
         const patientId = request.user.id, doctorId = request.body.doctor_id;
         const start = new Date(request.body.starts_at);
         if (Number.isNaN(start.getTime())) throw new HttpError(400, 'invalid_time', 'Choose a time from the list.');
@@ -95,8 +109,8 @@ export default async function appointmentRoutes(app) {
 
             try {
                 const {rows: [row]} = await db.query(
-                    `INSERT INTO appointments (doctor_id, patient_id, starts_at, ends_at, reason, subject_id, mode) VALUES ($1, $2, $3, $4, $5, $6, $7) RETURNING *`,
-                    [doctorId, patientId, slot.starts_at, slot.ends_at, request.body.reason?.trim() || null, subject.id, mode]);
+                    `INSERT INTO appointments (doctor_id, patient_id, starts_at, ends_at, reason, subject_id, mode, for_name) VALUES ($1, $2, $3, $4, $5, $6, $7, $8) RETURNING *`,
+                    [doctorId, patientId, slot.starts_at, slot.ends_at, request.body.reason?.trim() || null, subject.id, mode, forName]);
                 return row;
             } catch (error) {
                 // Someone else booked it a moment earlier, or the patient already has something at that time.
@@ -109,6 +123,7 @@ export default async function appointmentRoutes(app) {
         await app.pg.query('DELETE FROM waitlist_entries WHERE patient_id = $1 AND doctor_id = $2', [patientId, doctorId]);
         await pushToUser(app, doctorId, {title: ['New appointment request', 'طلب موعد جديد'], body: ['Open your appointments to confirm or decline.', 'افتح المواعيد للتأكيد أو الاعتذار.'],
             url: '/dashboard', tag: 'requests'});
+        await emailDoctor(app, doctorId, 'requested', appointment.starts_at);
         if (request.body.share_item_ids?.length) {
             try {
                 await shareForAppointment(app, request, {subjectId: subject.id, doctorId, appointment, ids: request.body.share_item_ids});
@@ -124,7 +139,7 @@ export default async function appointmentRoutes(app) {
 
     app.get('/api/appointments/mine', {preHandler: patientOnly}, async request => {
         const {rows} = await app.pg.query(
-            `SELECT a.id, a.status, a.starts_at, a.ends_at, a.reason, a.status_note, a.created_at, a.reschedule_count, a.mode,
+            `SELECT a.id, a.status, a.starts_at, a.ends_at, a.reason, a.status_note, a.created_at, a.reschedule_count, a.mode, a.for_name,
                     u.id AS doctor_id, u.name AS doctor_name, p.specialty, p.clinic_name, p.clinic_address, p.clinic_phone, p.area, p.governorate
              FROM appointments a JOIN users u ON u.id = a.doctor_id JOIN doctor_profiles p ON p.user_id = a.doctor_id
              WHERE a.patient_id = $1 ORDER BY a.starts_at DESC LIMIT 100`, [request.user.id]);
@@ -145,8 +160,16 @@ export default async function appointmentRoutes(app) {
         await audit(app.pg, {actorId: request.user.id, action: 'appointment.cancelled_by_patient', targetId: appointment.id, ip: request.ip});
         await pushToUser(app, appointment.doctor_id, {title: ['Appointment cancelled by the patient', 'ألغى مريض موعده'], body: ['The time is free again.', 'أصبح الوقت متاحاً من جديد.'],
             url: '/dashboard', tag: `appointment-${appointment.id}`});
+        await emailDoctor(app, appointment.doctor_id, 'cancelled', appointment.starts_at);
         await app.pg.query('UPDATE access_grants SET revoked_at = COALESCE(revoked_at, now()) WHERE appointment_id = $1', [appointment.id]);
         await notifyWaitlist(app, appointment.doctor_id, appointment.starts_at);
         return {appointment: {id: appointment.id, status: appointment.status}};
     });
+}
+
+// Email to the doctor next to the push (see doctorAlertEmail). A failed email never undoes the booking.
+export async function emailDoctor(app, doctorId, kind, startsAt, from = null) {
+    const {rows: [doctor]} = await app.pg.query('SELECT name, email, language FROM users WHERE id = $1', [doctorId]);
+    if (!doctor?.email) return;
+    await sendEmail(app, doctor.email, doctorAlertEmail(doctor, kind, smsTime(new Date(startsAt)), app.config.appOrigin, from && smsTime(new Date(from))));
 }

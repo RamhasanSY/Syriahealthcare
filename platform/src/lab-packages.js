@@ -17,7 +17,7 @@ export async function packagesOf(db, labIds, {onlyActive = true} = {}) {
                     FILTER (WHERE t.id IS NOT NULL), '[]') AS tests
          FROM lab_packages k LEFT JOIN lab_package_tests x ON x.package_id = k.id LEFT JOIN lab_tests t ON t.id = x.test_id
          WHERE k.facility_id = ANY($1) ${onlyActive ? 'AND k.active' : ''}
-         GROUP BY k.id ORDER BY k.price_syp, lower(k.name)`, [labIds]);
+         GROUP BY k.id ${onlyActive ? `HAVING count(t.id) >= ${LIMITS.minTests}` : ''} ORDER BY k.price_syp, lower(k.name)`, [labIds]);
     return rows.map(packageView);
 }
 

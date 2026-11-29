@@ -25,7 +25,7 @@ describe('administrators switch staff accounts off and on', () => {
         assert.ok(res.json().account.disabled_at);
 
         assert.equal((await me(doctor.cookie)).statusCode, 401, 'the running session ends at once');
-        assert.equal((await login('dr@example.org')).statusCode, 401, 'no new sign-in');
+        assert.equal((await login('dr@example.org')).json().error, 'disabled', 'no new sign-in, and the person learns why');
         assert.equal((await app.inject({url: '/api/doctors'})).json().doctors.length, 0, 'hidden from patients');
         assert.equal((await app.inject({url: `/fhir/r4/Practitioner/${doctor.id}`})).statusCode, 404, 'hidden from FHIR');
         assert.match(mail.sent.find(m => m.to === 'dr@example.org').text, /Licence withdrawn/);

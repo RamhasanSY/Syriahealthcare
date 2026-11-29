@@ -32,7 +32,10 @@ document.addEventListener('DOMContentLoaded', async () => {
             title: ({facility, profile}) => profile.facility_name || facility.name
         }
     };
-    const ACTIONS = {'doctor.registered': ['Account created', 'إنشاء الحساب'], 'doctor.submitted': ['Sent for review', 'أُرسل للمراجعة'],
+    const ACTIONS = {'schedule.updated': ['Opening hours changed', 'غُيّرت أوقات الدوام'], 'records.listed': ['Patient files opened', 'فُتحت ملفات المرضى'],
+        'password.reset': ['Password changed', 'غُيّرت كلمة المرور'], 'password.reset_requested': ['Password reset asked for', 'طُلبت إعادة تعيين كلمة المرور'],
+        'account.deletion_requested': ['Asked to delete the account', 'طلب حذف الحساب'], 'appointments.ended_for_doctor': ['Upcoming appointments cancelled', 'أُلغيت المواعيد القادمة'],
+        'account.name_changed': ['Name changed', 'غُيّر الاسم'], 'doctor.registered': ['Account created', 'إنشاء الحساب'], 'doctor.submitted': ['Sent for review', 'أُرسل للمراجعة'],
         'doctor.approved': ['Approved', 'اعتُمد'], 'doctor.rejected': ['Changes requested', 'طُلبت تعديلات'], 'doctor.suspended': ['Suspended', 'أُوقف'],
         'doctor.changed_after_approval': ['Edited after approval', 'عُدّل بعد الاعتماد'], 'document.uploaded': ['Document uploaded', 'رُفعت وثيقة'],
         'document.deleted': ['Document removed', 'حُذفت وثيقة'], 'document.viewed': ['Document opened', 'فُتحت وثيقة'],
@@ -52,7 +55,7 @@ document.addEventListener('DOMContentLoaded', async () => {
     const cat = await api('/api/catalog');
     catalog = cat.data;
     const label = (group, key) => key && catalog?.[group]?.[key] ? tr(...catalog[group][key]) : (key || '—');
-    const when = iso => iso ? new Date(iso).toLocaleString(Shc.lang === 'ar' ? 'ar' : 'en-GB', {dateStyle: 'medium', timeStyle: 'short'}) : '—';
+    const when = iso => iso ? new Date(iso).toLocaleString(Shc.locale(), {dateStyle: 'medium', timeStyle: 'short'}) : '—';
     const el = (tag, text, cls) => Object.assign(document.createElement(tag), text !== undefined ? {textContent: text} : {}, cls ? {className: cls} : {});
 
     async function loadList() {
@@ -129,6 +132,7 @@ document.addEventListener('DOMContentLoaded', async () => {
         const {profile, documents, history} = current;
         $('listPanel').hidden = true;
         $('detail').hidden = false;
+        if (!history.state?.detail) history.pushState({detail: true}, '');
         $('decisionError').hidden = true;
         $('detailName').textContent = G().title(current);
         $('detailStatus').replaceChildren(el('span', tr(...STATUSES[profile.status]), 'pill ' + (profile.status === 'approved' ? 'ok' : 'wait')));
@@ -197,6 +201,8 @@ document.addEventListener('DOMContentLoaded', async () => {
     // action: approve, reject, suspend, or changes/accept, changes/reject (button ids acceptChanges, rejectChanges).
     async function decide(action, buttonId = action) {
         $('decisionError').hidden = true;
+        if (action === 'suspend' && !window.confirm(tr('Suspend this profile? It disappears from patients, and upcoming appointments are cancelled.',
+            'إيقاف هذا الملف؟ يختفي عن المرضى وتُلغى المواعيد القادمة.'))) return;
         const keys = Object.keys(current.review_checks || {});
         const unticked = keys.find(key => !ticked.has(key));
         if (action === 'approve' && unticked) {
@@ -221,6 +227,8 @@ document.addEventListener('DOMContentLoaded', async () => {
     // Switching the whole account off or on goes to /api/admin/users, for doctors and facilities alike.
     async function setAccount(disable) {
         $('decisionError').hidden = true;
+        if (disable && !window.confirm(tr('Switch off this whole account? The person is signed out at once and cannot sign in.',
+            'إيقاف هذا الحساب بالكامل؟ يُسجَّل خروج صاحبه فوراً ولا يستطيع الدخول.'))) return;
         const button = $(disable ? 'disableAccount' : 'enableAccount');
         busy(button, true);
         const id = current[G().one].id;
@@ -235,7 +243,8 @@ document.addEventListener('DOMContentLoaded', async () => {
     ['approve', 'reject', 'suspend'].forEach(a => $(a).addEventListener('click', () => decide(a)));
     $('acceptChanges').addEventListener('click', () => decide('changes/accept', 'acceptChanges'));
     $('rejectChanges').addEventListener('click', () => decide('changes/reject', 'rejectChanges'));
-    $('backToList').addEventListener('click', () => { current = null; loadList(); });
+    $('backToList').addEventListener('click', () => history.state?.detail ? history.back() : (current = null, loadList()));
+    window.addEventListener('popstate', () => { if (current) { current = null; loadList(); } });
     document.addEventListener('shc:language', () => { renderGroups(); current ? renderDetail() : list && renderList(); });
     renderGroups();
     loadList();

@@ -181,8 +181,8 @@ export function appointmentEmail(patient, status, {doctorName, when, address, no
 export const confirmCodeEmail = (user, code, minutes) => ({
     subject: user.language === 'en' ? `SyriaHC confirmation code: ${code}` : `رمز التأكيد في صحة تك: ${code}`,
     text: both(user.language,
-        `مرحباً ${user.name}،\n\nرمز التأكيد: ${code}\nالرمز صالح لمدة ${minutes} دقائق. أدخله لفتح الملفات الصحية التي شاركها معك المرضى.\n\nإن لم تطلب هذا الرمز، فقد يكون شخص آخر داخلاً إلى حسابك: غيّر كلمة المرور فوراً.`,
-        `Hello ${user.name},\n\nYour confirmation code: ${code}\nThe code is valid for ${minutes} minutes. Enter it to open health files patients shared with you.\n\nIf you did not ask for this code, someone else may be signed in to your account: change your password at once.`)
+        `مرحباً ${user.name}،\n\nرمز التأكيد: ${code}\nالرمز صالح لمدة ${minutes} دقائق. أدخله لفتح بيانات المرضى المحمية (نتائج التحاليل وملفات المرضى).\n\nإن لم تطلب هذا الرمز، فقد يكون شخص آخر داخلاً إلى حسابك: غيّر كلمة المرور فوراً.`,
+        `Hello ${user.name},\n\nYour confirmation code: ${code}\nThe code is valid for ${minutes} minutes. Enter it to open protected patient data (lab results and patient files).\n\nIf you did not ask for this code, someone else may be signed in to your account: change your password at once.`)
 });
 
 export const staffCodeEmail = (user, code, minutes) => ({
@@ -193,13 +193,36 @@ export const staffCodeEmail = (user, code, minutes) => ({
 });
 
 // Tells a doctor or facility what the administrator decided about held changes. Only the field names are listed.
+const FIELD_LABELS = {facility_name: ['name', 'الاسم'], specialty: ['specialty', 'الاختصاص'], governorate: ['governorate', 'المحافظة'],
+    area: ['area', 'المنطقة'], address: ['address', 'العنوان'], clinic_name: ['clinic name', 'اسم العيادة'], clinic_address: ['clinic address', 'عنوان العيادة'],
+    clinic_phone: ['clinic phone', 'هاتف العيادة'], phone: ['phone', 'الهاتف'], licence_number: ['licence number', 'رقم الترخيص'],
+    services: ['services', 'الخدمات'], emergency: ['emergency department', 'قسم الإسعاف'], name: ['name', 'الاسم']};
 export function changeDecisionEmail(user, accepted, fields, note, origin) {
-    const list = fields.join(', ');
-    const en = accepted ? `Your changes were accepted: ${list}.` : `Your changes were not accepted: ${list}.${note ? `\n\n${note}` : ''}\n\nYou can edit your profile at ${origin}.`;
-    const ar = accepted ? `تم قبول تعديلاتك: ${list}.` : `لم تُقبل تعديلاتك: ${list}.${note ? `\n\n${note}` : ''}\n\nيمكنك تعديل ملفك على ${origin}.`;
+    const names = i => fields.map(f => FIELD_LABELS[f]?.[i] || f).join(i ? '، ' : ', ');
+    const page = `${origin}/${user.role === 'doctor' ? 'doctor' : 'facility'}`;
+    const en = accepted ? `Your changes were accepted: ${names(0)}.` : `Your changes were not accepted: ${names(0)}.${note ? `\n\n${note}` : ''}\n\nYou can edit your profile at ${page}`;
+    const ar = accepted ? `تم قبول تعديلاتك: ${names(1)}.` : `لم تُقبل تعديلاتك: ${names(1)}.${note ? `\n\n${note}` : ''}\n\nيمكنك تعديل ملفك على ${page}`;
+    const subject = accepted ? ['Profile changes accepted', 'تم قبول تعديلات ملفك'] : ['Profile changes not accepted', 'لم تُقبل تعديلات ملفك'];
     return {
-        subject: (accepted ? 'Profile changes accepted' : 'Profile changes not accepted') + (user.language === 'en' ? ' — SyriaHC' : ' — صحة تك'),
+        subject: user.language === 'en' ? subject[0] + ' — SyriaHC' : subject[1] + ' — صحة تك',
         text: both(user.language, `مرحباً ${user.name}،\n\n${ar}`, `Hello ${user.name},\n\n${en}`)
+    };
+}
+
+// Tells a doctor about a new request, a moved appointment or a cancellation. Push alone is easy to miss, and an
+// unanswered request expires when its time starts. Only the time: the details are behind the sign-in.
+export function doctorAlertEmail(doctor, kind, when, origin, from = null) {
+    const texts = {
+        requested: [['New appointment request', 'طلب موعد جديد'], `A patient asks for an appointment on ${when} (Syria time). Please confirm or decline it.`,
+            `يطلب مريض موعداً في ${when} (بتوقيت سوريا). يرجى تأكيده أو الاعتذار.`],
+        rescheduled: [['A patient moved an appointment', 'نقل مريض موعده'], `A patient moved an appointment from ${from} to ${when} (Syria time). Please confirm the new time.`,
+            `نقل مريض موعده من ${from} إلى ${when} (بتوقيت سوريا). يرجى تأكيد الوقت الجديد.`],
+        cancelled: [['A patient cancelled an appointment', 'ألغى مريض موعده'], `A patient cancelled the appointment on ${when} (Syria time). The time is free again.`,
+            `ألغى مريض موعد ${when} (بتوقيت سوريا). أصبح الوقت متاحاً من جديد.`]
+    }[kind];
+    return {
+        subject: doctor.language === 'en' ? texts[0][0] + ' — SyriaHC' : texts[0][1] + ' — صحة تك',
+        text: both(doctor.language, `مرحباً ${doctor.name}،\n\n${texts[2]}\n\n${origin}/dashboard`, `Hello ${doctor.name},\n\n${texts[1]}\n\n${origin}/dashboard`)
     };
 }
 

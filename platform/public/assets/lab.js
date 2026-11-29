@@ -8,9 +8,9 @@ document.addEventListener('DOMContentLoaded', async () => {
         return node;
     };
     const id = new URLSearchParams(window.location.search).get('id') || '';
-    const day = iso => new Date(iso).toLocaleDateString(Shc.lang === 'ar' ? 'ar' : 'en-GB', {day: 'numeric', month: 'long', year: 'numeric', timeZone: 'Asia/Damascus'});
+    const day = iso => new Date(iso).toLocaleDateString(Shc.locale(), {day: 'numeric', month: 'long', year: 'numeric', timeZone: 'Asia/Damascus'});
     const price = n => n === null || n === undefined ? tr('Ask the lab', 'اسأل المخبر')
-        : new Intl.NumberFormat(Shc.lang === 'ar' ? 'ar-SY' : 'en-GB').format(n) + ' ' + tr('SYP', 'ل.س');
+        : new Intl.NumberFormat(Shc.locale()).format(n) + ' ' + tr('SYP', 'ل.س');
     // Under two days in hours, from then on in days, with the Arabic number forms (يومان، 3–10 أيام، 11+ يوماً).
     const daysAr = n => n === 2 ? 'يومان' : n <= 10 ? `${n} أيام` : `${n} يوماً`;
     const hours = h => h === null || h === undefined ? '—' : h < 48 ? tr(`${h} h`, `${h} ساعة`) : tr(`${Math.round(h / 24)} days`, daysAr(Math.round(h / 24)));

@@ -1,14 +1,41 @@
 // "My account": shows who is signed in and what comes next for each role.
 document.addEventListener('DOMContentLoaded', async () => {
-    const {$, tr, api} = Shc;
+    const {$, tr, api, showError, busy} = Shc;
     const roles = {patient: ['Patient', 'مريض'], doctor: ['Doctor', 'طبيب'], facility: ['Health facility', 'منشأة صحية'], admin: ['Administrator', 'مدير']};
     const res = await api('/api/me');
     $('main').setAttribute('aria-busy', 'false');
+    // No internet or a server error is not the same as being signed out: say what happened.
+    if (!res.ok && res.status !== 401) {
+        $('offline').hidden = false;
+        return showError('offlineError', res.data);
+    }
     if (!res.ok) {
         $('signedOut').hidden = false;
         return;
     }
-    const user = res.data.user;
+    let user = res.data.user;
+    // Patients correct their own name here (doctors and facilities in their profile, through review).
+    if (user.role === 'patient') {
+        $('editName').hidden = false;
+        $('editName').onclick = () => { $('nameForm').hidden = false; $('nameInput').value = user.name; $('nameInput').focus(); };
+        $('cancelName').onclick = () => { $('nameForm').hidden = true; $('nameError').hidden = true; };
+        $('nameForm').addEventListener('submit', async event => {
+            event.preventDefault();
+            busy($('saveName'), true);
+            const saved = await api('/api/account/profile', {name: $('nameInput').value});
+            busy($('saveName'), false);
+            if (!saved.ok) return showError('nameError', saved.data);
+            user = saved.data.user;
+            $('nameForm').hidden = true;
+            $('nameError').hidden = true;
+            render();
+            $('editName').focus();
+        });
+    }
+    // Emails and notifications follow the language chosen in the app.
+    const syncLanguage = () => { if (user.language !== Shc.lang) api('/api/account/profile', {language: Shc.lang}).then(r => { if (r.ok) user = r.data.user; }); };
+    document.addEventListener('shc:language', syncLanguage);
+    syncLanguage();
     const render = () => {
         $('greeting').textContent = tr(`Hello, ${user.name}`, `مرحباً، ${user.name}`);
         $('userName').textContent = user.name;
@@ -27,7 +54,7 @@ document.addEventListener('DOMContentLoaded', async () => {
     // Labs, imaging centres, hospitals and clinics see where their listing stands.
     const FACILITY_STATUS = {draft: ['Not sent yet', 'لم يُرسل بعد', 'Add your details and operating licence, then send them for review.', 'أضيفوا بيانات المنشأة وترخيصها ثم أرسلوها للمراجعة.'],
         pending: ['Waiting for verification', 'بانتظار التحقق', 'Our team is checking your licence. Your listing is not public yet.', 'يتحقق فريقنا من ترخيصكم. منشأتكم غير ظاهرة للعموم بعد.'],
-        approved: ['Approved', 'معتمد', 'Your listing is shown on syriahc.com.', 'منشأتكم ظاهرة على syriahc.com.'],
+        approved: ['Approved', 'معتمد', 'Your listing is on syriahc.com, or appears there within about 12 hours of approval.', 'منشأتكم على syriahc.com، أو تظهر عليه خلال 12 ساعة تقريباً من الاعتماد.'],
         rejected: ['Changes requested', 'مطلوب تعديلات', 'Open your facility page to see what needs to change.', 'افتحوا صفحة المنشأة لمعرفة التعديلات المطلوبة.'],
         suspended: ['Suspended', 'موقوف', 'Your listing is hidden from the website. Please contact support.', 'منشأتكم مخفية عن الموقع. يرجى التواصل مع الدعم.']};
     let doctorStatus = null, facilityStatus = null;
@@ -69,6 +96,7 @@ document.addEventListener('DOMContentLoaded', async () => {
         const profile = await api('/api/doctor/profile');
         if (profile.ok) doctorStatus = profile.data.profile.status;
         $('recordsLinks').hidden = doctorStatus !== 'approved';
+        $('patientsLink').hidden = !res.data.features?.health_file;
         const waiting = await api('/api/doctor/appointments?scope=requests');
         if (waiting.ok && waiting.data.counts.requests) {
             const n = waiting.data.counts.requests;

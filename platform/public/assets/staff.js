@@ -35,9 +35,9 @@ document.addEventListener('DOMContentLoaded', () => {
     renderType();
 
     // Pages that need a signed-in doctor or lab send people here with ?next=/page; only plain local paths are followed.
-    const goOn = async () => {
+    const goOn = async user => {
         const next = new URLSearchParams(window.location.search).get('next');
-        await Shc.freshDevice();  // nothing a previous person left on this device stays
+        await Shc.freshDevice(user?.id);  // nothing a previous person left on this device stays
         window.location.assign(/^\/[a-z-]+$/.test(next || '') ? next : '/account');
     };
     // Administrators get a second step: the code from their email, tied to this sign-in attempt.
@@ -68,7 +68,7 @@ document.addEventListener('DOMContentLoaded', () => {
             $('staffCode').focus();
             return;
         }
-        if (res.ok) return goOn();
+        if (res.ok) return goOn(res.data.user);
         showError('loginError', res.data);
     });
 
@@ -76,9 +76,9 @@ document.addEventListener('DOMContentLoaded', () => {
         event.preventDefault();
         $('codeError').hidden = true;
         busy($('codeButton'), true);
-        const res = await api('/api/auth/login/verify', {challenge, code: $('staffCode').value.replace(/\D/g, '')});
+        const res = await api('/api/auth/login/verify', {challenge, code: Shc.digits($('staffCode').value)});
         busy($('codeButton'), false);
-        if (res.ok) return goOn();
+        if (res.ok) return goOn(res.data.user);
         // An expired or used-up code cannot be retried: back to the password.
         if (['code_expired', 'too_many_attempts'].includes(res.data.error)) {
             showLogin();
@@ -123,9 +123,9 @@ document.addEventListener('DOMContentLoaded', () => {
         event.preventDefault();
         $('signupCodeError').hidden = true;
         busy($('signupCodeButton'), true);
-        const res = await api('/api/auth/register/verify', {email: signupEmail, code: $('signupCode').value.replace(/\D/g, '')});
+        const res = await api('/api/auth/register/verify', {email: signupEmail, code: Shc.digits($('signupCode').value)});
         busy($('signupCodeButton'), false);
-        if (res.ok) return goOn();
+        if (res.ok) return goOn(res.data.user);
         // An expired or used-up code cannot be retried: back to the form, which sends a new one.
         if (['code_expired', 'too_many_attempts', 'use_sign_in'].includes(res.data.error)) {
             backToForm();

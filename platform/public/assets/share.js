@@ -8,8 +8,8 @@ document.addEventListener('DOMContentLoaded', () => {
         node.append(...children);
         return node;
     };
-    const day = iso => new Date(iso).toLocaleDateString(Shc.lang === 'ar' ? 'ar' : 'en-GB', {day: 'numeric', month: 'long', year: 'numeric', timeZone: 'Asia/Damascus'});
-    const moment = iso => new Date(iso).toLocaleString(Shc.lang === 'ar' ? 'ar' : 'en-GB', {day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit', timeZone: 'Asia/Damascus'});
+    const day = iso => new Date(iso).toLocaleDateString(Shc.locale(), {day: 'numeric', month: 'long', year: 'numeric', timeZone: 'Asia/Damascus'});
+    const moment = iso => new Date(iso).toLocaleString(Shc.locale(), {day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit', timeZone: 'Asia/Damascus'});
 
     let profile = null, entries = [], access = null, catalog = null, doctors = [], chosenDoctor = null, mode = 'doctor', qr = null, timer = null, searchTicket = 0;
     let status = null;  // () => text of the last action, re-translated on language change

@@ -6,7 +6,7 @@ document.addEventListener('DOMContentLoaded', () => {
         node.append(...children);
         return node;
     };
-    const day = iso => new Date(iso).toLocaleDateString(Shc.lang === 'ar' ? 'ar' : 'en-GB', {day: 'numeric', month: 'short', year: 'numeric', timeZone: 'Asia/Damascus'});
+    const day = iso => new Date(iso).toLocaleDateString(Shc.locale(), {day: 'numeric', month: 'short', year: 'numeric', timeZone: 'Asia/Damascus'});
     let reviews = null;
 
     async function load() {
@@ -32,6 +32,7 @@ document.addEventListener('DOMContentLoaded', () => {
                 const res = await api(`/api/admin/reviews/${r.id}/${action}`, note.value.trim() ? {note: note.value} : {});
                 busy(button, false);
                 if (!res.ok) return showError('reviewsError', res.data);
+                $('reviewsError').hidden = true;
                 await load();
                 $('reviewsCount').focus();
             };

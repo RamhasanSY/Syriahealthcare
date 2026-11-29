@@ -1,0 +1,12 @@
+# Build output and machine-specific files
+.gradle/
+build/
+app/build/
+local.properties
+*.apk
+*.aab
+*.idsig
+# The signing key never goes into the repository (see README.md)
+signing/
+*.jks
+*.keystore

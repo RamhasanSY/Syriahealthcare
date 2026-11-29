@@ -21,11 +21,31 @@ const comparable = value => JSON.stringify(Array.isArray(value) ? [...value].sor
 export async function saveChange(db, table, userId, changes, critical, current = {}) {
     const {immediate, held} = splitChanges(changes, critical);
     for (const key of Object.keys(held)) if (comparable(held[key]) === comparable(current[key])) delete held[key];
+    // Withdrawing a promise applies at once (a hospital whose emergency department closed must not stay listed with one);
+    // only new promises wait. A withdrawn promise also replaces an earlier held change of the same field.
+    const dropPending = [];
+    if (Array.isArray(held.services) && Array.isArray(current.services)) {
+        const kept = current.services.filter(s => held.services.includes(s));
+        if (kept.length !== current.services.length) immediate.services = kept;
+        if (!held.services.some(s => !current.services.includes(s))) {
+            delete held.services;
+            dropPending.push('services');
+        }
+    }
+    if (held.emergency === false) {
+        immediate.emergency = false;
+        delete held.emergency;
+        dropPending.push('emergency');
+    }
     const values = [userId], assigns = [];
     for (const [key, value] of Object.entries(immediate)) assigns.push(`${key} = $${values.push(value)}`);
+    const pending = dropPending.length ? `(pending_changes - $${values.push(dropPending)}::text[])` : 'pending_changes';
     if (Object.keys(held).length) {
-        assigns.push(`pending_changes = COALESCE(pending_changes, '{}'::jsonb) || $${values.push(JSON.stringify(held))}::jsonb`);
+        assigns.push(`pending_changes = COALESCE(${pending}, '{}'::jsonb) || $${values.push(JSON.stringify(held))}::jsonb`);
         assigns.push('changes_submitted_at = now()');
+    } else if (dropPending.length) {
+        assigns.push(`pending_changes = NULLIF(${pending}, '{}'::jsonb)`,
+            `changes_submitted_at = CASE WHEN NULLIF(${pending}, '{}'::jsonb) IS NULL THEN NULL ELSE changes_submitted_at END`);
     }
     assigns.push('updated_at = now()');
     const {rows: [row]} = await db.query(`UPDATE ${table} SET ${assigns.join(', ')} WHERE user_id = $1 RETURNING *`, values);

@@ -8,7 +8,7 @@ document.addEventListener('DOMContentLoaded', async () => {
         node.append(...children);
         return node;
     };
-    const day = iso => iso ? new Date(iso).toLocaleDateString(Shc.lang === 'ar' ? 'ar' : 'en-GB', {day: 'numeric', month: 'long', year: 'numeric', timeZone: 'Asia/Damascus'}) : '';
+    const day = iso => iso ? new Date(iso).toLocaleDateString(Shc.locale(), {day: 'numeric', month: 'long', year: 'numeric', timeZone: 'Asia/Damascus'}) : '';
     const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/;
 
     // What the address asks for: a patient to open, or a QR code to redeem. Kept out of the address bar afterwards.
@@ -140,7 +140,7 @@ document.addEventListener('DOMContentLoaded', async () => {
         event.preventDefault();
         $('confirmError').hidden = true;
         busy($('confirmButton'), true);
-        const res = await api('/api/auth/step-up/verify', {challenge, code: $('stepCode').value.replace(/\D/g, ''), remember: $('remember').checked});
+        const res = await api('/api/auth/step-up/verify', {challenge, code: Shc.digits($('stepCode').value), remember: $('remember').checked});
         busy($('confirmButton'), false);
         if (!res.ok) return showError('confirmError', res.data);
         secondFactor = true;

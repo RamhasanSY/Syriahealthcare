@@ -9,13 +9,20 @@ const Shc = (() => {
 
     // Server messages are in English; the most common ones are translated here.
     const arabic = {
-        invalid_phone: 'أدخل رقم جوال صحيحاً، مثل 0912 345 678.',
+        invalid_phone: 'أدخل رقم هاتف صحيحاً، مثل 0912 345 678 أو 011 234 5678.',
         too_many_codes: 'طلبت رموزاً كثيرة. انتظر 15 دقيقة ثم حاول مجدداً.',
         too_many_codes_today: 'طلبت رموزاً كثيرة اليوم. حاول مجدداً غداً.',
         sms_failed: 'تعذر إرسال الرسالة. حاول مجدداً بعد دقيقة.',
         code_expired: 'انتهت صلاحية الرمز. اطلب رمزاً جديداً.',
         too_many_attempts: 'أدخلت رموزاً خاطئة كثيرة. اطلب رمزاً جديداً.',
         wrong_code: 'الرمز غير صحيح.',
+        code_length: 'يتكون الرمز من 6 أرقام.',
+        invalid_for_name: 'اكتب اسم الشخص الذي سيحضر، أو اترك الحقل فارغاً.',
+        invalid_name: 'اكتب اسمك (حرفان على الأقل).',
+        invalid_scope: 'يمكن للمخابر ومراكز الأشعة فقط إرسال النتائج. أزل هذا الخيار.',
+        arrival_outside_window: 'اختاروا وقت وصول ضمن الفترة التي طلبها المريض.',
+        visit_not_yet: 'هذه الزيارة في يوم لاحق. علّموها كمنجزة في يوم الزيارة.',
+        profile_required: 'اكتب اسمك (حرفان على الأقل) ووافق على سياسة الخصوصية.',
         mail_failed: 'تعذر إرسال البريد. تحقق من العنوان وحاول مجدداً بعد دقيقة.',
         try_later: 'طلبات دخول كثيرة الآن. حاول مجدداً بعد بضع دقائق.',
         phone_signin_unavailable: 'الدخول برقم الجوال غير متاح بعد. يرجى الدخول بالبريد الإلكتروني.',
@@ -44,7 +51,7 @@ const Shc = (() => {
         pdf_encrypted: 'ملف PDF هذا محمي أو مشفّر ولا يمكن فحصه. احفظه دون حماية أو التقط صورة له بدلاً من ذلك.',
         pdf_unsupported: 'ملف PDF هذا مبني بطريقة غير معتادة ولا يمكن فحصه. اطبعه إلى ملف PDF جديد أو التقط صورة له بدلاً من ذلك.',
         lab_not_approved: 'يجب اعتماد منشأتكم أولاً.',
-        not_a_lab: 'قائمة الأسعار والزيارات المنزلية للمخابر ومراكز الأشعة فقط.',
+        not_a_lab: 'هذه الصفحة للمخابر ومراكز الأشعة فقط.',
         invalid_test_name: 'أدخل اسم التحليل.',
         test_exists: 'هذا التحليل موجود في قائمة الأسعار مسبقاً.',
         too_many_tests: 'يمكن إضافة 300 تحليل كحد أقصى.',
@@ -58,7 +65,7 @@ const Shc = (() => {
         busy: 'ما زال طلب آخر قيد التنفيذ. يرجى المحاولة مرة أخرى بعد لحظة.',
         share_code_invalid: 'لم يعد هذا الرمز صالحاً. اطلب من المريض عرض رمز جديد.',
         sharing_unavailable: 'المشاركة غير متاحة بعد.',
-        documents_locked: 'لا يمكن تعديل الوثائق بعد الاعتماد. يرجى التواصل مع الدعم.',
+        documents_locked: 'لا يمكن تعديل الوثائق أثناء المراجعة أو بعد الاعتماد. يرجى التواصل مع الدعم.',
         too_many_documents: 'يمكنك رفع 6 وثائق كحد أقصى.',
         no_file: 'اختر ملفاً لرفعه.',
         invalid_kind: 'اختر نوع الوثيقة.',
@@ -71,7 +78,7 @@ const Shc = (() => {
         too_many_pages_today: 'يمكنك رفع 30 صفحة كحد أقصى في اليوم. تابع غداً.',
         invalid_category: 'اختر نوع الوثيقة.',
         invalid_document_title: 'أعطِ الوثيقة اسماً قصيراً (حرفان على الأقل).',
-        invalid_date: 'أدخل تاريخاً صحيحاً، لا يكون في المستقبل.',
+        invalid_date: 'التاريخ غير صحيح أو خارج المدة المسموحة. تحقق منه وحاول مجدداً.',
         too_many_file_entries: 'يمكن حفظ 100 وثيقة كحد أقصى في كل ملف. احذف وثائق قديمة أولاً.',
         storage_full: 'لم تعد هناك مساحة في هذا الملف (200 ميغابايت). احذف وثائق قديمة أولاً.',
         image_unreadable: 'تعذرت قراءة هذه الصورة. استخدم صورة JPG أو PNG أو ملف PDF.',
@@ -105,12 +112,9 @@ const Shc = (() => {
         not_started: 'يمكنك تسجيل الموعد فقط بعد بدئه.',
         reset_invalid: 'هذا الرابط غير صالح أو انتهت صلاحيته. يرجى طلب رابط جديد.',
         password_mismatch: 'كلمتا المرور غير متطابقتين.',
-        not_a_lab: 'يمكن للمخابر ومراكز الأشعة فقط إرسال النتائج.',
-        lab_not_approved: 'يجب اعتماد منشأتكم قبل إرسال النتائج.',
         invalid_patient_name: 'أدخل اسم المريض الكامل.',
         invalid_title: 'أدخل اسم التحليل، مثلاً: تعداد دم كامل.',
         code_invalid: 'هذا الرمز غير صالح. تحقق منه أو اطلب رمزاً جديداً من المخبر.',
-        doctor_not_approved: 'يجب اعتماد ملفك قبل استخدام ملفات المرضى.',
         // Notifications (account.html)
         push_unavailable: 'الإشعارات غير متاحة بعد.',
         push_denied: 'رفض المتصفح الإشعارات. اسمح بها من إعدادات المتصفح لهذا الموقع ثم حاول مجدداً.',
@@ -397,7 +401,12 @@ const Shc = (() => {
     }
     // A new sign-in on this device: nothing the previous person left (saved patient numbers, cached pages, their
     // notifications) stays. Unsubscribing here makes the push service forget the device, so the server drops it too.
-    async function freshDevice() {
+    const DEVICE_USER = 'shc-device-user';
+    async function freshDevice(userId = null) {
+        let previous = null;
+        try { previous = localStorage.getItem(DEVICE_USER); } catch (_) {}
+        try { userId ? localStorage.setItem(DEVICE_USER, userId) : localStorage.removeItem(DEVICE_USER); } catch (_) {}
+        if (userId && previous === userId) return;  // the same person again: nothing of anyone else's is here
         forgetProfiles();
         try {
             for (const key of await caches.keys()) if (key.startsWith('shc-app-')) await caches.delete(key);
@@ -411,7 +420,26 @@ const Shc = (() => {
     function hashValue() {
         try { return decodeURIComponent(window.location.hash.slice(1)); } catch (_) { return ''; }
     }
-    return {$, tr, api, showError, busy, saveProfiles, savedProfiles, forgetProfiles, valuesTable, valuesButton, localNext, freshDevice, hashValue,
+    // Arabic and Persian keyboards type ٠١٢٣ / ۰۱۲۳; codes and numbers are checked as 0123. Everything else is dropped.
+    const digits = text => String(text ?? '').replace(/[٠-٩]/g, d => d.charCodeAt(0) - 0x0660)
+        .replace(/[۰-۹]/g, d => d.charCodeAt(0) - 0x06F0).replace(/\D/g, '');
+    // A six-digit code typed on any keyboard, or an error the page can show as it is.
+    const codeFrom = input => {
+        const code = digits(input.value);
+        return code.length === 6 ? {code} : {error: {error: 'code_length', message: 'The code has 6 digits.'}};
+    };
+
+    // Counts in sentences. English: [one, other]. Arabic: [1, 2, 3–10, 11 and more], as Arabic grammar wants
+    // ("صيدلية واحدة", "صيدليتان", "3 صيدليات", "11 صيدلية"). {n} stands for the number.
+    const plural = (n, en, ar) => {
+        const forms = lang === 'ar' ? ar : en;
+        const i = lang === 'ar' ? (n === 1 ? 0 : n === 2 ? 1 : n % 100 >= 3 && n % 100 <= 10 ? 2 : 3) : (n === 1 ? 0 : 1);
+        return forms[Math.min(i, forms.length - 1)].replace('{n}', String(n));
+    };
+    // Dates and numbers: Syrian month names (كانون الأول) with the same digits as everywhere else on the page (0–9).
+    const locale = () => lang === 'ar' ? 'ar-SY-u-nu-latn' : 'en-GB';
+
+    return {$, tr, api, showError, busy, digits, codeFrom, plural, locale, saveProfiles, savedProfiles, forgetProfiles, valuesTable, valuesButton, localNext, freshDevice, hashValue,
         pushState, enablePush, disablePush,
         get lang() { return lang; }};
 })();

@@ -11,13 +11,21 @@ document.addEventListener('DOMContentLoaded', async () => {
         node.append(...children);
         return node;
     };
-    const when = iso => new Date(iso).toLocaleString(Shc.lang === 'ar' ? 'ar' : 'en-GB', {weekday: 'long', day: 'numeric', month: 'long', hour: '2-digit', minute: '2-digit', timeZone: TZ});
+    const when = iso => new Date(iso).toLocaleString(Shc.locale(), {weekday: 'long', day: 'numeric', month: 'long', hour: '2-digit', minute: '2-digit', timeZone: TZ});
 
     async function load() {
         const res = await api('/api/appointments/mine');
         $('main').setAttribute('aria-busy', 'false');
         if (res.status === 401) return window.location.assign('/login?next=/appointments');
         if (res.status === 403) return window.location.assign('/account');
+        // No internet or a server error: say so, with a way to try again, instead of empty lists.
+        if (!res.ok) {
+            showError('listError', res.data);
+            $('upcoming').replaceChildren();
+            $('past').replaceChildren();
+            return;
+        }
+        $('listError').hidden = true;
         list = res.data.appointments;
         const mine = await api('/api/reviews/mine');
         if (mine.ok) {
@@ -34,6 +42,7 @@ document.addEventListener('DOMContentLoaded', async () => {
         li.append(el('span', {className: 'pill ' + tone, textContent: tr(en, ar)}), el('h3', {textContent: when(a.starts_at)}),
             el('p', {className: 'appt-doctor', textContent: [a.doctor_name, spec].filter(Boolean).join(' · '), dir: 'auto'}),
             el('p', {className: 'muted-small', textContent: [a.clinic_name, a.clinic_address].filter(Boolean).join(' · '), dir: 'auto'}));
+        if (a.for_name) li.append(el('p', {className: 'muted-small', dir: 'auto', textContent: tr('For: ', 'للمريض: ') + a.for_name}));
         if (a.mode === 'video') {
             li.append(el('p', {className: 'muted-small', textContent: tr('Video call', 'مكالمة فيديو')}));
             if (a.status === 'confirmed' && Date.parse(a.ends_at) + 2 * 3600_000 > Date.now()) {
@@ -148,7 +157,7 @@ document.addEventListener('DOMContentLoaded', async () => {
     }
     function renderWaiting() {
         $('waitBox').hidden = !waiting.length;
-        const date = iso => new Date(iso).toLocaleDateString(Shc.lang === 'ar' ? 'ar' : 'en-GB', {day: 'numeric', month: 'long', timeZone: TZ});
+        const date = iso => new Date(iso).toLocaleDateString(Shc.locale(), {day: 'numeric', month: 'long', timeZone: TZ});
         $('waitList').replaceChildren(...waiting.map(w => {
             const li = el('li', {className: 'appt'});
             const spec = catalog?.specialties[w.specialty] ? tr(...catalog.specialties[w.specialty]) : '';

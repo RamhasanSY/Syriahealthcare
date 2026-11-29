@@ -78,6 +78,7 @@ document.addEventListener('DOMContentLoaded', async () => {
                 del.textContent = tr('Remove', 'حذف');
                 del.setAttribute('aria-label', tr('Remove ', 'حذف ') + d.filename);
                 del.onclick = async () => {
+                    if (!window.confirm(tr(`Remove ${d.filename}?`, `حذف ${d.filename}؟`))) return;
                     const res = await fetch('/api/doctor/documents/' + d.id, {method: 'DELETE', credentials: 'same-origin'});
                     if (res.ok) {
                         state.documents = state.documents.filter(x => x.id !== d.id);
@@ -142,6 +143,7 @@ document.addEventListener('DOMContentLoaded', async () => {
         }
         busy($('uploadButton'), false);
         if (!res?.ok) return showError('uploadError', data);
+        $('submitError').hidden = true;  // "upload your licence first" is answered now
         state.documents.push(data.document);
         $('file').value = '';
         renderDocuments();

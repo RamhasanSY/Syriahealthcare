@@ -7,7 +7,7 @@ document.addEventListener('DOMContentLoaded', async () => {
         node.append(...children);
         return node;
     };
-    const locale = () => Shc.lang === 'ar' ? 'ar' : 'en-GB';
+    const locale = Shc.locale;
     const hour = iso => new Date(iso).toLocaleTimeString(locale(), {hour: '2-digit', minute: '2-digit', timeZone: TZ});
     const WEEKDAYS = [['Sun', 'الأحد'], ['Mon', 'الإثنين'], ['Tue', 'الثلاثاء'], ['Wed', 'الأربعاء'], ['Thu', 'الخميس'], ['Fri', 'الجمعة'], ['Sat', 'السبت']];
     let data = null, profileId = null, editing = null;
@@ -16,7 +16,11 @@ document.addEventListener('DOMContentLoaded', async () => {
         const res = await api('/api/medications');
         $('main').setAttribute('aria-busy', 'false');
         if (res.status === 401) return window.location.assign('/login?next=/medications');
-        if (res.status === 404) return showError('pageError', {error: 'not_found', message: 'This is not available yet.'});
+        if (res.status === 404) {  // switched off with the health file (HEALTH_FILE): only the note, nothing to fill in
+            for (const node of $('main').children) if (!['H1', 'SCRIPT'].includes(node.tagName)) node.hidden = true;
+            $('unavailable').hidden = false;
+            return;
+        }
         if (!res.ok) return showError('pageError', res.data);
         data = res.data;
         if (!profileId || !data.profiles.some(p => p.id === profileId)) profileId = data.profiles[0]?.id || null;

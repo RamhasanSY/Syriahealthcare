@@ -25,7 +25,7 @@ document.addEventListener('DOMContentLoaded', async () => {
         event.preventDefault();
         $('error').hidden = true;
         busy($('confirm'), true);
-        const res = await api('/api/auth/step-up/verify', {challenge, code: $('code').value.replace(/\D/g, ''), remember: $('remember').checked});
+        const res = await api('/api/auth/step-up/verify', {challenge, code: Shc.digits($('code').value), remember: $('remember').checked});
         busy($('confirm'), false);
         if (!res.ok) return showError('error', res.data);
         window.location.assign(Shc.localNext('/account'));

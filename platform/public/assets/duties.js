@@ -7,7 +7,7 @@ document.addEventListener('DOMContentLoaded', async () => {
         node.append(...children);
         return node;
     };
-    const locale = () => Shc.lang === 'ar' ? 'ar' : 'en-GB';
+    const locale = Shc.locale;
     const when = iso => new Date(iso).toLocaleString(locale(), {weekday: 'long', day: 'numeric', month: 'long', hour: '2-digit', minute: '2-digit', timeZone: TZ});
     const hour = iso => new Date(iso).toLocaleTimeString(locale(), {hour: '2-digit', minute: '2-digit', timeZone: TZ});
     let data = null;
@@ -36,19 +36,22 @@ document.addEventListener('DOMContentLoaded', async () => {
 
     function render() {
         fillRepeat();
-        $('announce').textContent = data.duties.length ? tr(`${data.duties.length} upcoming duties`, `${data.duties.length} مناوبات قادمة`) : tr('No upcoming duties.', 'لا توجد مناوبات قادمة.');
+        $('announce').textContent = data.duties.length ? Shc.plural(data.duties.length, ['{n} upcoming duty', '{n} upcoming duties'], ['مناوبة قادمة واحدة', 'مناوبتان قادمتان', '{n} مناوبات قادمة', '{n} مناوبة قادمة']) : tr('No upcoming duties.', 'لا توجد مناوبات قادمة.');
         $('list').replaceChildren(...data.duties.map(d => {
             const remove = el('button', {type: 'button', className: 'link-btn', textContent: tr('Delete', 'حذف')});
             remove.onclick = async () => {
+                if (!window.confirm(tr(`Delete the duty on ${when(d.starts_at)}?`, `حذف مناوبة ${when(d.starts_at)}؟`))) return;
                 busy(remove, true);
                 const res = await api(`/api/pharmacy/duties/${d.id}/delete`, {});
                 busy(remove, false);
                 if (!res.ok) return showError('pageError', res.data);
+                $('pageError').hidden = true;
                 await load();
                 $('announce').focus();
             };
             return el('li', {className: 'appt'}, el('h3', {textContent: when(d.starts_at)}),
-                el('p', {className: 'muted-small', textContent: tr(`Until ${hour(d.ends_at)}`, `حتى ${hour(d.ends_at)}`) + (d.note ? ' · ' + d.note : '')}), remove);
+                el('p', {className: 'muted-small', textContent: (new Date(d.ends_at).toDateString() !== new Date(d.starts_at).toDateString() && Date.parse(d.ends_at) - Date.parse(d.starts_at) < 86400000
+                    ? tr(`Until ${hour(d.ends_at)} the next morning`, `حتى ${hour(d.ends_at)} صباح اليوم التالي`) : tr(`Until ${hour(d.ends_at)}`, `حتى ${hour(d.ends_at)}`)) + (d.note ? ' · ' + d.note : '')}), remove);
         }));
     }
 
@@ -59,9 +62,13 @@ document.addEventListener('DOMContentLoaded', async () => {
         const res = await api('/api/pharmacy/duties', {date: $('date').value, from: $('from').value, to: $('to').value,
             repeat_weeks: Number($('repeat').value), ...($('note').value.trim() && {note: $('note').value})});
         busy($('add'), false);
-        if (!res.ok) return showError('pageError', res.data);
+        if (!res.ok) {
+            $('announce').textContent = '';
+            return showError('pageError', res.data);
+        }
         await load();
-        $('announce').textContent = tr(`${res.data.duties.length} duties added.`, `أُضيفت ${res.data.duties.length} مناوبات.`);
+        $('announce').textContent = Shc.plural(res.data.duties.length, ['{n} duty added.', '{n} duties added.'],
+            ['أُضيفت مناوبة واحدة.', 'أُضيفت مناوبتان.', 'أُضيفت {n} مناوبات.', 'أُضيفت {n} مناوبة.']);
         $('announce').focus();
     });
     document.addEventListener('shc:language', () => data && render());

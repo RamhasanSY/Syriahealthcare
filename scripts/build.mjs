@@ -126,6 +126,8 @@ for (const site of sites) {
     await cp(path.join(root, file), path.join(output, file), { recursive: true, filter: source => !source.endsWith('syriahc-logo.png') });
   }
   for (const file of site.data) await cp(path.join(root, 'data', file), path.join(output, 'data', file));
+  // syriahc.com is the Android app's second site: the same Digital Asset Links file as app.syriahc.com.
+  if (site.out === 'dist') await cp(path.join(root, 'platform', 'public', '.well-known'), path.join(output, '.well-known'), { recursive: true });
   if (site.brandFiles) {
     for (const file of ['logo.svg', 'favicon.svg', 'icon-192.png', 'icon-512.png', 'icon-maskable-512.png', 'apple-touch-icon.png', 'social-card.png']) {
       await cp(path.join(root, site.brandFiles, file), path.join(output, 'assets', file));

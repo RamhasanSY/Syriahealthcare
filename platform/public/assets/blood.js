@@ -9,7 +9,7 @@ document.addEventListener('DOMContentLoaded', async () => {
     // Who can give red cells to whom (the same table as src/blood.js).
     const CAN_GIVE = {'O-': ['O-', 'O+', 'A-', 'A+', 'B-', 'B+', 'AB-', 'AB+'], 'O+': ['O+', 'A+', 'B+', 'AB+'], 'A-': ['A-', 'A+', 'AB-', 'AB+'],
         'A+': ['A+', 'AB+'], 'B-': ['B-', 'B+', 'AB-', 'AB+'], 'B+': ['B+', 'AB+'], 'AB-': ['AB-', 'AB+'], 'AB+': ['AB+']};
-    const day = iso => new Date(iso + 'T12:00:00Z').toLocaleDateString(Shc.lang === 'ar' ? 'ar' : 'en-GB', {weekday: 'long', day: 'numeric', month: 'long'});
+    const day = iso => new Date(iso + 'T12:00:00Z').toLocaleDateString(Shc.locale(), {weekday: 'long', day: 'numeric', month: 'long'});
     const [me, cat] = await Promise.all([api('/api/me'), api('/api/catalog')]);
     const user = me.ok ? me.data.user : null, catalog = cat.data;
     let requests = [], types = Object.keys(CAN_GIVE), donorsOn = false, donor = null, answered = new Map(), ticket = 0;
@@ -72,7 +72,9 @@ document.addEventListener('DOMContentLoaded', async () => {
 
     function render() {
         fillSelects();
-        $('count').textContent = requests.length ? tr(`${requests.length} open calls`, `${requests.length} نداءات مفتوحة`) : tr('No open calls here right now.', 'لا توجد نداءات مفتوحة هنا حالياً.');
+        $('count').textContent = requests.length ? Shc.plural(requests.length, ['{n} open call', '{n} open calls'],
+            ['نداء واحد مفتوح', 'نداءان مفتوحان', '{n} نداءات مفتوحة', '{n} نداءً مفتوحاً']) : tr('No open calls here right now.', 'لا توجد نداءات مفتوحة هنا حالياً.');
+        $('callHint').hidden = donorsOn || !requests.length;
         $('list').replaceChildren(...requests.map(card));
         $('signInHint').hidden = !(donorsOn && !user);
         renderDonor();

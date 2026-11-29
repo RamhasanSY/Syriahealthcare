@@ -7,7 +7,7 @@ document.addEventListener('DOMContentLoaded', async () => {
         node.append(...children);
         return node;
     };
-    const day = iso => iso ? new Date(iso).toLocaleDateString(Shc.lang === 'ar' ? 'ar' : 'en-GB', {day: 'numeric', month: 'short', year: 'numeric', timeZone: 'Asia/Damascus'}) : '—';
+    const day = iso => iso ? new Date(iso).toLocaleDateString(Shc.locale(), {day: 'numeric', month: 'short', year: 'numeric', timeZone: 'Asia/Damascus'}) : '—';
     let data = null, facilities = [], created = null;
 
     async function load() {

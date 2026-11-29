@@ -13,6 +13,8 @@ import {packagesOf} from './lab-packages.js';
 const LAB_KINDS = ['lab', 'imaging'];
 export const WINDOWS = {morning: ['Morning (8–11)', 'صباحاً (8–11)'], midday: ['Midday (11–14)', 'ظهراً (11–14)'],
     afternoon: ['Afternoon (14–17)', 'بعد الظهر (14–17)'], evening: ['Evening (17–20)', 'مساءً (17–20)']};
+// The hours of each window, for checking the arrival time a lab gives.
+const WINDOW_HOURS = {morning: [8, 11], midday: [11, 14], afternoon: [14, 17], evening: [17, 20]};
 export const LIMITS = {tests: 300, activeVisits: 3, daysAhead: 30};
 const TZ = 'Asia/Damascus';
 const UUID = {type: 'string', format: 'uuid'};
@@ -124,9 +126,15 @@ export default async function labServiceRoutes(app) {
 
     app.post('/api/facility/tests/:id/delete', {preHandler: facilityOnly, schema: idParam}, async request => {
         const lab = await ownLab(request.user.id);
-        const {rowCount} = await app.pg.query('DELETE FROM lab_tests WHERE id = $1 AND facility_id = $2', [request.params.id, lab.user_id]);
-        if (!rowCount) throw new HttpError(404, 'not_found', 'Test not found.');
-        return {deleted: true};
+        return transaction(app.pg, async db => {
+            const {rowCount} = await db.query('DELETE FROM lab_tests WHERE id = $1 AND facility_id = $2', [request.params.id, lab.user_id]);
+            if (!rowCount) throw new HttpError(404, 'not_found', 'Test not found.');
+            // A package needs at least two tests (src/lab-packages.js): one that drops below is hidden until the lab fixes it.
+            const {rows: hidden} = await db.query(
+                `UPDATE lab_packages k SET active = false, updated_at = now() WHERE k.facility_id = $1 AND k.active
+                   AND (SELECT count(*) FROM lab_package_tests x WHERE x.package_id = k.id) < 2 RETURNING k.name`, [lab.user_id]);
+            return {deleted: true, hidden_packages: hidden.map(k => k.name)};
+        });
     });
 
     // ---- Public lab page: details, price list, and whether it comes to the home ----
@@ -198,6 +206,16 @@ export default async function labServiceRoutes(app) {
             [request.params.id, request.user.id, today()]);
         if (!visit) throw new HttpError(404, 'not_found', 'This home visit cannot be cancelled any more.');
         await audit(app.pg, {actorId: request.user.id, action: 'home_visit.cancelled_by_patient', targetId: visit.id, ip: request.ip});
+        const {rows: [lab]} = await app.pg.query('SELECT email FROM users WHERE id = $1', [visit.facility_id]);
+        if (lab?.email) {
+            await sendEmail(app, lab.email, {
+                subject: 'A home visit was cancelled — SyriaHC | أُلغيت زيارة منزلية',
+                text: `The patient cancelled the home sample collection on ${visit.visit_date} (${WINDOWS[visit.time_window][0]}). Details: ${app.config.appOrigin}/home-visits\n\n` +
+                    `ألغى المريض سحب العينات من المنزل في ${visit.visit_date} (${WINDOWS[visit.time_window][1]}). التفاصيل: ${app.config.appOrigin}/home-visits`
+            });
+        }
+        await pushToUser(app, visit.facility_id, {title: ['Home visit cancelled', 'أُلغيت زيارة منزلية'], body: ['A patient cancelled a home visit.', 'ألغى مريض زيارة منزلية.'],
+            url: '/home-visits', tag: 'home-visits'});
         return {visit: {id: visit.id, status: visit.status}};
     });
 
@@ -236,6 +254,17 @@ export default async function labServiceRoutes(app) {
             const lab = await ownLab(request.user.id, {approved: true});
             const note = request.body?.note?.trim() || null;
             if (rule.note && (!note || note.length < 3)) throw new HttpError(400, 'note_required', 'Please write a short reason for the patient.');
+            const {rows: [before]} = await app.pg.query('SELECT time_window, visit_date FROM home_visits WHERE id = $1 AND facility_id = $2',
+                [request.params.id, lab.user_id]);
+            // The arrival time lies in the window the patient chose, and samples are taken on the day, not before.
+            const arrival = name === 'confirm' ? request.body?.arrival_time : null;
+            if (before && arrival) {
+                const [from, to] = WINDOW_HOURS[before.time_window], hour = Number(arrival.slice(0, 2)) + Number(arrival.slice(3)) / 60;
+                if (hour < from || hour > to) throw new HttpError(400, 'arrival_outside_window', `Choose an arrival time between ${from}:00 and ${to}:00, as the patient asked.`);
+            }
+            if (before && name === 'done' && String(before.visit_date) > today()) {
+                throw new HttpError(409, 'visit_not_yet', 'This visit is on a later day. Mark it as done on the day of the visit.');
+            }
             const {rows: [visit]} = await app.pg.query(
                 `UPDATE home_visits SET status = $3, lab_note = COALESCE($4, lab_note), arrival_time = COALESCE($5, arrival_time), updated_at = now()
                  WHERE id = $1 AND facility_id = $2 AND status = $6 RETURNING *`,

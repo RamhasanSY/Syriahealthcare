@@ -42,9 +42,17 @@ export async function loadPages(publicDir, versions) {
     return pages;
 }
 
+// Paths that belong to machines (JSON, FHIR, HL7, files): a missing one keeps the plain JSON 404.
+const MACHINE_PATH = /^\/(api|fhir|oauth|hl7v2|assets|\.well-known)(\/|$)/i;
+
 export default async function pageRoutes(app, {publicDir}) {
     const versions = await assetVersions(publicDir);
     const pages = await loadPages(publicDir, versions);
+    // Digital Asset Links: tells Android that the SyriaHC app (android/, signed with our key) may show this site full screen.
+    // The same file is published on syriahc.com (scripts/build.mjs), the app's second site.
+    const assetLinks = await readFile(path.join(publicDir, '.well-known', 'assetlinks.json'), 'utf8');
+    app.get('/.well-known/assetlinks.json', (request, reply) =>
+        reply.header('Cache-Control', 'public, max-age=3600').type('application/json').send(assetLinks));
     const send = (request, reply, page) => {
         reply.header('Cache-Control', 'no-cache').header('ETag', page.etag);
         if (request.headers['if-none-match'] === page.etag) return reply.code(304).send();
@@ -56,6 +64,18 @@ export default async function pageRoutes(app, {publicDir}) {
         const name = request.params.name.replace(/\.html$/, '');
         const page = pages.get(name);
         return page ? send(request, reply, page) : reply.sendFile(request.params.name);
+    });
+    // A person who mistypes an address (or follows an old link) gets a page with a way back, not raw JSON. "/Login" and
+    // "/appointments/" lead to the page they obviously mean.
+    app.setNotFoundHandler((request, reply) => {
+        const {pathname, search} = new URL(request.url, 'http://x');
+        const wantsPage = ['GET', 'HEAD'].includes(request.method) && !MACHINE_PATH.test(pathname)
+            && /text\/html/.test(request.headers.accept || '');
+        if (!wantsPage) return reply.code(404).send({message: `Route ${request.method}:${request.url} not found`, error: 'Not Found', statusCode: 404});
+        const name = pathname.replace(/\/+$/, '').replace(/^\//, '').replace(/\.html$/i, '').toLowerCase();
+        if (/^[a-z-]+$/.test(name) && pages.has(name) && name !== 'not-found') return reply.redirect('/' + name + search, 301);
+        const page = pages.get('not-found');
+        return reply.code(404).header('Cache-Control', 'no-cache').type('text/html; charset=utf-8').send(page.html);
     });
 }
 

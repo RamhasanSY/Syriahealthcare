@@ -24,6 +24,7 @@ export const SUMMARIES = {
     'POST /api/auth/logout': 'Sign out.',
     'POST /api/account/delete': 'Delete the own account (needs a sign-in from the last 15 minutes). Patients are deleted at once; doctors and facilities are switched off and removed by an administrator.',
     'GET /api/me': 'The signed-in account.',
+    'POST /api/account/profile': 'Change the own name (patients) or the language of emails and notifications (everyone).',
     // Public directory and booking
     'GET /api/doctors': 'Approved doctors, filterable by specialty, governorate and name.',
     'GET /api/doctors/{id}': 'One approved doctor.',

@@ -103,7 +103,7 @@ describe('doctors and facilities ask for deletion', () => {
         assert.deepEqual(res.json(), {deletion_requested: true});
         assert.equal((await get('/api/me', doctor)).statusCode, 401);
         assert.equal((await app.inject({url: '/api/doctors'})).json().doctors.length, 0, 'no longer listed');
-        assert.equal((await post('/api/auth/login', {email: 'dr@example.org', password: 'doctor password 123'})).statusCode, 401);
+        assert.equal((await post('/api/auth/login', {email: 'dr@example.org', password: 'doctor password 123'})).json().error, 'disabled');
         assert.ok(mail.sent.some(m => m.to === 'admin@example.org' && m.text.includes('delete-account.js dr@example.org')));
         assert.ok(mail.sent.some(m => m.to === 'dr@example.org'));
 
