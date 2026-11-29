@@ -46,7 +46,7 @@ OBX|2|ED|PDF^Report^L||^application^pdf^Base64^JVBERi0…||||||F
   (or, when it went into the patient's file: Delivered to the patient's SyriaHC health file.)`;
     }
 
-    const day = iso => new Date(iso).toLocaleDateString(Shc.lang === 'ar' ? 'ar' : 'en-GB', {day: 'numeric', month: 'long', year: 'numeric', timeZone: 'Asia/Damascus'});
+    const day = iso => new Date(iso).toLocaleDateString(Shc.locale(), {day: 'numeric', month: 'long', year: 'numeric', timeZone: 'Asia/Damascus'});
 
     function renderMine() {
         $('mine').hidden = !mine;

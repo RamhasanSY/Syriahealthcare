@@ -2,7 +2,7 @@
 document.addEventListener('DOMContentLoaded', async () => {
     const {$, tr, api, showError, busy} = Shc;
     const el = (tag, props = {}) => Object.assign(document.createElement(tag), props);
-    const date = iso => new Date(iso).toLocaleDateString(Shc.lang === 'ar' ? 'ar' : 'en-GB', {day: 'numeric', month: 'long', year: 'numeric', timeZone: 'Asia/Damascus'});
+    const date = iso => new Date(iso).toLocaleDateString(Shc.locale(), {day: 'numeric', month: 'long', year: 'numeric', timeZone: 'Asia/Damascus'});
     let state = null, shown = null;  // shown: the QR slip on screen, as the server returned it
     let query = {};                  // the search on screen: q, from, to
 

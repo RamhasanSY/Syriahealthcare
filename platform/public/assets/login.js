@@ -4,7 +4,7 @@ document.addEventListener('DOMContentLoaded', async () => {
     const {$, tr, api, showError, busy} = Shc;
     const RESEND_SECONDS = 60;
     // sent: what the code form is about — {method: 'email'|'phone', to, channel, minutes, previewCode}
-    let sent = null, newPatient = false, resendTimer = null, resendAt = 0;
+    let sent = null, newPatient = false, resendTimer = null, resendAt = 0, spent = null;
 
     // ---- Email or mobile number ----
     const tabs = [[$('tabEmail'), $('emailForm')], [$('tabPhone'), $('phoneForm')]];
@@ -97,6 +97,7 @@ document.addEventListener('DOMContentLoaded', async () => {
     document.addEventListener('shc:language', () => { renderInfo(); renderTypo(); });
 
     function showCodeForm() {
+        spent = null;
         renderInfo();
         $('start').hidden = true;
         $('codeForm').hidden = false;
@@ -144,7 +145,11 @@ document.addEventListener('DOMContentLoaded', async () => {
     $('codeForm').addEventListener('submit', async event => {
         event.preventDefault();
         $('codeError').hidden = true;
-        const code = $('code').value.replace(/\D/g, '');
+        // After too many wrong codes every code of this address is spent: keep saying so until a new one is asked for.
+        if (spent) return showError('codeError', spent);
+        const typed = Shc.codeFrom($('code'));
+        if (typed.error) return showError('codeError', typed.error);
+        const code = typed.code;
         const body = sent.method === 'email' ? {email: sent.to, code, language: Shc.lang} : {phone: sent.to, code, language: Shc.lang};
         if (newPatient) Object.assign(body, {name: $('name').value.trim(), consent: $('consent').checked});
         busy($('verify'), true);
@@ -152,9 +157,10 @@ document.addEventListener('DOMContentLoaded', async () => {
         busy($('verify'), false);
         if (res.ok) {
             // Return to the page that sent the patient here (same site only), after clearing what a previous person left.
-            await Shc.freshDevice();
+            await Shc.freshDevice(res.data.user?.id);
             return window.location.assign(Shc.localNext());
         }
+        if (['too_many_attempts', 'code_expired'].includes(res.data.error)) spent = res.data;
         if (res.data.error === 'profile_required') {
             const firstTime = !newPatient;
             newPatient = true;
@@ -170,6 +176,7 @@ document.addEventListener('DOMContentLoaded', async () => {
         const res = await requestEmailCode();
         busy($('resend'), false);
         if (!res.ok) return showError('codeError', res.data);
+        spent = null;
         renderInfo();
         $('code').focus();
     });

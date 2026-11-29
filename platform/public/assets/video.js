@@ -28,7 +28,7 @@ document.addEventListener('DOMContentLoaded', async () => {
     $('backLink').href = doctor ? '/dashboard' : '/appointments';
     $('who').textContent = doctor ? tr(`With ${info.peer_name}`, `مع ${info.peer_name}`) : tr(`With ${info.peer_name}`, `مع ${info.peer_name}`);
     if (!info.open) {
-        const time = new Date(info.opens_at).toLocaleString(Shc.lang === 'ar' ? 'ar' : 'en-GB', {weekday: 'long', hour: '2-digit', minute: '2-digit', timeZone: TZ});
+        const time = new Date(info.opens_at).toLocaleString(Shc.locale(), {weekday: 'long', hour: '2-digit', minute: '2-digit', timeZone: TZ});
         if (info.status !== 'confirmed') say('This appointment is not confirmed, so there is no call.', 'هذا الموعد غير مؤكد، لذلك لا توجد مكالمة.');
         else if (Date.now() < Date.parse(info.opens_at)) say(`The call opens on ${time}. Keep this page open; it starts by itself.`, `تُفتح المكالمة ${time}. أبقِ هذه الصفحة مفتوحة، وستبدأ تلقائياً.`);
         else say('The time for this call is over.', 'انتهى وقت هذه المكالمة.');

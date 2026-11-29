@@ -2,8 +2,10 @@
 // so the app opens quickly and shows a clear notice without internet. Nothing under /api/ is ever saved:
 // appointments, profiles and licence documents always come fresh from the server and never stay on the phone.
 // The health file page is saved too, so the patient number (kept in localStorage, see common.js) shows without internet.
-const CACHE = 'shc-app-v11';
-const SHELL = ['/', '/offline', '/login', '/staff', '/doctors', '/account', '/file', '/assets/app.css', '/assets/common.js', '/assets/file.js', '/assets/share.js',
+const CACHE = 'shc-app-v12';
+// Each saved page frame comes with its script, so it can at least say "no internet" instead of staying blank.
+const SHELL = ['/', '/offline', '/login', '/staff', '/doctors', '/account', '/appointments', '/file', '/assets/app.css', '/assets/common.js',
+    '/assets/home.js', '/assets/login.js', '/assets/staff.js', '/assets/doctors.js', '/assets/account.js', '/assets/appointments.js', '/assets/file.js', '/assets/share.js',
     '/assets/logo.svg', '/assets/favicon.svg', '/assets/icon-192.png', '/manifest.webmanifest'];
 const SLOW_MS = 6000;
 

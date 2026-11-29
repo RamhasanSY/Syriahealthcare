@@ -1,0 +1,68 @@
+{
+  "packageId": "com.syriahc.app",
+  "host": "app.syriahc.com",
+  "name": "صحة تك | SyriaHC",
+  "launcherName": "صحة تك",
+  "display": "standalone",
+  "themeColor": "#1A3A5C",
+  "themeColorDark": "#000000",
+  "navigationColor": "#000000",
+  "navigationColorDark": "#000000",
+  "navigationDividerColor": "#000000",
+  "navigationDividerColorDark": "#000000",
+  "backgroundColor": "#FBFAF7",
+  "enableNotifications": true,
+  "startUrl": "/",
+  "iconUrl": "https://app.syriahc.com/assets/icon-512.png",
+  "maskableIconUrl": "https://app.syriahc.com/assets/icon-maskable-512.png",
+  "splashScreenFadeOutDuration": 300,
+  "signingKey": {
+    "path": "../signing/syriahc-upload.jks",
+    "alias": "syriahc"
+  },
+  "appVersionName": "1.0.0",
+  "appVersionCode": 1,
+  "shortcuts": [
+    {
+      "name": "ابحث عن طبيب | Find a doctor",
+      "shortName": "طبيب",
+      "url": "https://app.syriahc.com/doctors",
+      "chosenIconUrl": "https://app.syriahc.com/assets/icon-192.png"
+    },
+    {
+      "name": "مواعيدي | My appointments",
+      "shortName": "مواعيدي",
+      "url": "https://app.syriahc.com/appointments",
+      "chosenIconUrl": "https://app.syriahc.com/assets/icon-192.png"
+    },
+    {
+      "name": "حسابي | My account",
+      "shortName": "حسابي",
+      "url": "https://app.syriahc.com/account",
+      "chosenIconUrl": "https://app.syriahc.com/assets/icon-192.png"
+    }
+  ],
+  "generatorApp": "bubblewrap-core-1.27.0",
+  "webManifestUrl": "https://app.syriahc.com/manifest.webmanifest",
+  "fallbackType": "customtabs",
+  "features": {},
+  "alphaDependencies": {
+    "enabled": false
+  },
+  "enableSiteSettingsShortcut": true,
+  "isChromeOSOnly": false,
+  "isMetaQuest": false,
+  "fullScopeUrl": "https://app.syriahc.com/",
+  "minSdkVersion": 24,
+  "orientation": "portrait",
+  "fingerprints": [],
+  "additionalTrustedOrigins": [
+    "syriahc.com"
+  ],
+  "retainedBundles": [],
+  "protocolHandlers": [],
+  "fileHandlers": [],
+  "launchHandlerClientMode": "",
+  "displayOverride": [],
+  "appVersion": "1.0.0"
+}

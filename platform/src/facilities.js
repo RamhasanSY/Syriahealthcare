@@ -26,7 +26,7 @@ const profileView = p => ({
     kind: p.kind, status: p.status, facility_name: p.facility_name, governorate: p.governorate, area: p.area, address: p.address,
     phone: p.phone, licence_number: p.licence_number, services: p.services, emergency: p.emergency, opening_hours: p.opening_hours,
     description: p.description, submitted_at: p.submitted_at, reviewed_at: p.reviewed_at, review_note: p.review_note, updated_at: p.updated_at,
-    pending_fields: p.pending_changes ? Object.keys(p.pending_changes) : []
+    pending_fields: p.pending_changes ? Object.keys(p.pending_changes) : [], pending_changes: p.pending_changes || null
 });
 
 // Checks and cleans the fields a facility sends. Empty strings clear a field.
@@ -127,7 +127,7 @@ export default async function facilityRoutes(app) {
             return {row, fields};
         });
         const {rows: [user]} = await app.pg.query('SELECT name, email, language FROM users WHERE id = $1', [request.params.id]);
-        await sendEmail(app, user.email, changeDecisionEmail(user, accepted, result.fields, note, app.config.appOrigin));
+        await sendEmail(app, user.email, changeDecisionEmail({...user, role: user.role || 'facility'}, accepted, result.fields, note, app.config.appOrigin));
         return {profile: profileView(result.row)};
     };
     const changeSchema = {...adminOnly, schema: {...uuidParam, body: {type: 'object', properties: {note: {type: 'string', maxLength: 1000}}}}};
@@ -143,7 +143,8 @@ export default async function facilityRoutes(app) {
 
     app.delete('/api/facility/documents/:id', {...facilityOnly, schema: uuidParam}, async request => {
         const profile = await loadProfile(app.pg, request.user.id);
-        if (!DOCS_OPEN.includes(profile.status)) throw new HttpError(403, 'documents_locked', 'Documents can only be changed before approval. Please contact support.');
+        // Not while under review: the team must see the licence it approves.
+        if (!['draft', 'rejected'].includes(profile.status)) throw new HttpError(403, 'documents_locked', 'Documents cannot be removed while under review or after approval. Please contact support.');
         return deleteDocument(app, request);
     });
 

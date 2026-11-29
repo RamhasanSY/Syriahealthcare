@@ -81,7 +81,8 @@ describe('doctor changes after approval', () => {
         assert.equal(accepted.json().profile.clinic_address, 'New address 5');
         assert.equal(accepted.json().profile.status, 'approved');
         assert.equal((await get(`/api/admin/doctors/${doctor.id}`, admin)).json().pending, null);
-        assert.match(mail.sent.at(-1).subject, /accepted/);
+        assert.match(mail.sent.at(-1).subject, /تم قبول/, 'the subject is in the doctor language (Arabic by default)');
+        assert.match(mail.sent.at(-1).text, /عنوان العيادة/, 'field names in words, not internal keys');
         assert.equal(mail.sent.at(-1).to, 'dr@example.org');
         const listed = (await app.inject({url: '/api/doctors'})).json().doctors[0];
         assert.equal(listed.clinic_address, 'New address 5', 'the public now sees the accepted address');

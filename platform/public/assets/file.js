@@ -6,7 +6,7 @@ document.addEventListener('DOMContentLoaded', async () => {
     const TZ = 'Asia/Damascus', CLAIM_KEY = 'shc-claim-code';
     const MAX_PAGE_BYTES = 5 * 1024 * 1024, MAX_SIDE = 2000, JPEG_QUALITY = 0.85;
     const el = (tag, props = {}) => Object.assign(document.createElement(tag), props);
-    const locale = () => Shc.lang === 'ar' ? 'ar' : 'en-GB';
+    const locale = Shc.locale;
     const isDay = value => /^\d{4}-\d{2}-\d{2}$/.test(value);
     // Calendar days ('2026-11-09') are shown as they are; moments (created_at) in Syria time.
     const longDate = value => new Date(isDay(value) ? value + 'T12:00:00Z' : value)

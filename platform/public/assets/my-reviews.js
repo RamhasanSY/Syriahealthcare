@@ -6,7 +6,7 @@ document.addEventListener('DOMContentLoaded', async () => {
         node.append(...children);
         return node;
     };
-    const day = iso => new Date(iso).toLocaleDateString(Shc.lang === 'ar' ? 'ar' : 'en-GB', {day: 'numeric', month: 'long', year: 'numeric', timeZone: 'Asia/Damascus'});
+    const day = iso => new Date(iso).toLocaleDateString(Shc.locale(), {day: 'numeric', month: 'long', year: 'numeric', timeZone: 'Asia/Damascus'});
     let data = null, open = null;  // open: id and kind ('reply' | 'report') of the form shown
 
     async function load() {
@@ -32,6 +32,7 @@ document.addEventListener('DOMContentLoaded', async () => {
             const res = kind === 'reply' ? await api(`/api/doctor/reviews/${r.id}/reply`, {reply: text.value}) : await api(`/api/doctor/reviews/${r.id}/report`, {reason: text.value});
             busy(send, false);
             if (!res.ok) return showError('pageError', res.data);
+            $('pageError').hidden = true;
             open = null;
             await load();
             $('summary').focus();

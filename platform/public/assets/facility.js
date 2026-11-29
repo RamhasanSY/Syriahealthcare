@@ -14,7 +14,7 @@ document.addEventListener('DOMContentLoaded', async () => {
     const STATUS = {
         draft: ['info', 'Not sent yet. Complete steps 1–3 below.', 'لم يُرسل بعد. أكملوا الخطوات 1–3 أدناه.'],
         pending: ['wait', 'Under review. We will let you know by email when it is checked.', 'قيد المراجعة. سنبلغكم بالبريد الإلكتروني عند الانتهاء.'],
-        approved: ['ok', 'Approved. Your listing appears on syriahc.com at the next daily update.', 'معتمد. تظهر منشأتكم على syriahc.com مع التحديث اليومي التالي.'],
+        approved: ['ok', 'Approved. Your listing appears on syriahc.com within about 12 hours (the site is updated twice a day).', 'معتمد. تظهر منشأتكم على syriahc.com خلال 12 ساعة تقريباً (يُحدَّث الموقع مرتين يومياً).'],
         rejected: ['error', 'Changes needed before approval:', 'مطلوب تعديلات قبل الاعتماد:'],
         suspended: ['error', 'Your listing is suspended and hidden from the website:', 'منشأتكم موقوفة ومخفية عن الموقع:']
     };
@@ -46,7 +46,15 @@ document.addEventListener('DOMContentLoaded', async () => {
         // Details sent after approval that wait for the team's decision.
         $('pendingNote').hidden = !p.pending_fields?.length;
         if (p.pending_fields?.length) {
-            const names = p.pending_fields.map(k => FIELD_NAMES[k] ? tr(...FIELD_NAMES[k]) : k).join(tr(', ', '، '));
+            // With the proposed values, so after a reload it is still clear what was sent.
+            const label = (map, key) => map?.[key] ? tr(...map[key]) : key;
+            const proposed = (key, value) => key === 'services'
+                ? (value || []).filter(s => !(p.services || []).includes(s)).map(s => label(catalog.facilityServices?.[kind], s)).join(tr(', ', '، '))
+                : key === 'emergency' ? tr('yes', 'نعم') : key === 'governorate' ? label(catalog.governorates, value) : String(value ?? '—');
+            const names = p.pending_fields.map(k => {
+                const value = p.pending_changes ? proposed(k, p.pending_changes[k]) : '';
+                return (FIELD_NAMES[k] ? tr(...FIELD_NAMES[k]) : k) + (value ? `: ${value}` : '');
+            }).join(tr('; ', '؛ '));
             $('pendingNote').textContent = tr(`Waiting for our team: ${names}.`, `بانتظار مراجعة فريقنا: ${names}.`);
         }
     }
@@ -89,6 +97,7 @@ document.addEventListener('DOMContentLoaded', async () => {
                 del.textContent = tr('Remove', 'حذف');
                 del.setAttribute('aria-label', tr('Remove ', 'حذف ') + d.filename);
                 del.onclick = async () => {
+                    if (!window.confirm(tr(`Remove ${d.filename}?`, `حذف ${d.filename}؟`))) return;
                     const res = await fetch('/api/facility/documents/' + d.id, {method: 'DELETE', credentials: 'same-origin'});
                     if (res.ok) {
                         state.documents = state.documents.filter(x => x.id !== d.id);
@@ -158,6 +167,7 @@ document.addEventListener('DOMContentLoaded', async () => {
         }
         busy($('uploadButton'), false);
         if (!res?.ok) return showError('uploadError', data);
+        $('submitError').hidden = true;  // "upload your licence first" is answered now
         state.documents.push(data.document);
         $('file').value = '';
         renderDocuments();

@@ -3,7 +3,7 @@
 document.addEventListener('DOMContentLoaded', async () => {
     const {$, tr, api, showError, busy} = Shc;
     const KEY = 'shc-scan-code';
-    const date = iso => new Date(iso).toLocaleDateString(Shc.lang === 'ar' ? 'ar' : 'en-GB', {day: 'numeric', month: 'long', year: 'numeric', timeZone: 'Asia/Damascus'});
+    const date = iso => new Date(iso).toLocaleDateString(Shc.locale(), {day: 'numeric', month: 'long', year: 'numeric', timeZone: 'Asia/Damascus'});
     let code = Shc.hashValue(), found = null;
     if (code) history.replaceState(null, '', window.location.pathname);  // keep the code out of the address bar and history
     try {
@@ -18,7 +18,15 @@ document.addEventListener('DOMContentLoaded', async () => {
     const me = await api('/api/me');
     $('main').setAttribute('aria-busy', 'false');
     const offline = me.status === 0;
-    if (!offline && !me.ok) return toSignIn(code);
+    // Patients scan the code on their own slip too: tell them it is for their doctor. Signed-out visitors may be doctors.
+    const forPatient = signedOut => {
+        $('forPatient').hidden = false;
+        $('doctorSignIn').hidden = !signedOut;
+        $('doctorSignIn').onclick = () => toSignIn(code);
+        document.querySelector('.lead').hidden = true;
+    };
+    if (!offline && !me.ok) return forPatient(true);
+    if (!offline && me.data.user.role === 'patient') return forPatient(false);
     if (!offline && me.data.user.role !== 'doctor') return showError('scanError', {error: 'forbidden', message: 'Only doctors can add lab results to a patient file.'});
     $('codeForm').hidden = false;
 

@@ -118,7 +118,7 @@ export default async function bloodRoutes(app) {
             `${REQUEST_SQL.replace('SELECT r.*', 'SELECT r.*, (SELECT count(*)::int FROM blood_responses x WHERE x.request_id = r.id) AS responses')}
              WHERE r.facility_id = $1 ORDER BY r.status = 'open' DESC, r.created_at DESC LIMIT 100`, [f.user_id]);
         return {requests: rows.map(r => ({...requestView(r), responses: r.responses, notified: r.notified_count, closed_at: r.closed_at})),
-            blood_types: BLOOD_TYPES, limits: LIMITS, default_phone: f.phone};
+            blood_types: BLOOD_TYPES, limits: LIMITS, default_phone: f.phone, donors: app.config.healthFile};
     });
 
     app.post('/api/facility/blood-requests', {preHandler: facilityOnly, config: {rateLimit: {max: 20, timeWindow: '1 hour'}}, schema: {body: requestBody}},

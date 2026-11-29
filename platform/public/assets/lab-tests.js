@@ -6,7 +6,7 @@ document.addEventListener('DOMContentLoaded', async () => {
         node.append(...children);
         return node;
     };
-    const price = n => n === null ? tr('ask the lab', 'اسأل المخبر') : new Intl.NumberFormat(Shc.lang === 'ar' ? 'ar-SY' : 'en-GB').format(n) + ' ' + tr('SYP', 'ل.س');
+    const price = n => n === null ? tr('ask the lab', 'اسأل المخبر') : new Intl.NumberFormat(Shc.locale()).format(n) + ' ' + tr('SYP', 'ل.س');
     let tests = [], services = {}, editing = null, me = null;
 
     const who = await api('/api/me');
@@ -44,11 +44,18 @@ document.addEventListener('DOMContentLoaded', async () => {
             const remove = el('button', {type: 'button', className: 'btn danger', textContent: tr('Remove', 'احذف')});
             remove.setAttribute('aria-label', `${tr('Remove', 'احذف')}: ${t.name}`);
             remove.addEventListener('click', async () => {
-                if (!window.confirm(tr(`Remove ${t.name} from the price list?`, `حذف ${t.name} من قائمة الأسعار؟`))) return;
+                const question = tr(`Remove ${t.name} from the price list? Packages with this test lose it; a package left with fewer than 2 tests is hidden.`,
+                    `حذف ${t.name} من قائمة الأسعار؟ يُزال التحليل من الباقات التي تضمه، وتُخفى الباقة إذا بقي فيها أقل من تحليلين.`);
+                if (!window.confirm(question)) return;
                 busy(remove, true);
                 const res = await api(`/api/facility/tests/${t.id}/delete`, {});
                 busy(remove, false);
                 if (!res.ok) return showError('pageError', res.data);
+                $('pageError').hidden = true;
+                if (res.data.hidden_packages?.length) {
+                    window.alert(tr(`Hidden because fewer than 2 tests are left: ${res.data.hidden_packages.join(', ')}. Add tests to them under Packages.`,
+                        `أُخفيت لأنه بقي فيها أقل من تحليلين: ${res.data.hidden_packages.join('، ')}. أضيفوا إليها تحاليل من صفحة الباقات.`));
+                }
                 tests = tests.filter(x => x.id !== t.id);
                 render();
                 $('count').focus();

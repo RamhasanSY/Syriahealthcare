@@ -99,8 +99,12 @@ export default async function scheduleRoutes(app) {
         if (starts_on > addDays(today, 366)) throw new HttpError(400, 'too_far', 'Days off can be planned up to one year ahead.');
         await app.pg.query('INSERT INTO time_off (doctor_id, starts_on, ends_on, note) VALUES ($1, $2, $3, $4)',
             [request.user.id, starts_on, ends_on, note?.trim() || null]);
+        // Appointments already booked on those days stay until the doctor cancels them (which tells each patient).
+        const {rows: [booked]} = await app.pg.query(
+            `SELECT count(*)::int AS n FROM appointments WHERE doctor_id = $1 AND status IN ('requested', 'confirmed') AND starts_at > now()
+               AND (starts_at AT TIME ZONE $4)::date BETWEEN $2::date AND $3::date`, [request.user.id, starts_on, ends_on, settings.timezone]);
         reply.code(201);
-        return loadSchedule(app.pg, request.user.id);
+        return {...await loadSchedule(app.pg, request.user.id), booked_on_days_off: booked.n};
     });
 
     app.delete('/api/doctor/time-off/:id', {preHandler: doctorOnly, schema: {params: {type: 'object', properties: {id: {type: 'integer'}}}}}, async request => {

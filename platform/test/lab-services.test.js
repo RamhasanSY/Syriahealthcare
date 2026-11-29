@@ -75,6 +75,8 @@ describe('home sample collection', () => {
         assert.equal(open.counts.open, 1);
         assert.equal(open.visits[0].address, 'Mezzeh, Villas street 12, 3rd floor');
         assert.equal(open.visits[0].phone, '+963912345678');
+        const outside = await post(`/api/lab/home-visits/${visit.id}/confirm`, {arrival_time: '18:00'}, {cookie: lab.cookie});
+        assert.equal(outside.json().error, 'arrival_outside_window', 'the arrival lies in the morning window the patient chose');
         const confirmed = await post(`/api/lab/home-visits/${visit.id}/confirm`, {arrival_time: '09:30', note: 'Please do not eat after midnight'}, {cookie: lab.cookie});
         assert.equal(confirmed.json().visit.status, 'confirmed');
         assert.match(mail.sent.find(m => m.to === 'lina@example.org').text, /09:30/);
@@ -82,6 +84,8 @@ describe('home sample collection', () => {
 
         const mine = (await get('/api/home-visits/mine', patient)).json().visits;
         assert.deepEqual([mine[0].status, mine[0].arrival_time, mine[0].lab_name], ['confirmed', '09:30', 'Al Shifa Laboratory']);
+        assert.equal((await post(`/api/lab/home-visits/${visit.id}/done`, {}, {cookie: lab.cookie})).json().error, 'visit_not_yet', 'not before the day');
+        await pool.query("UPDATE home_visits SET visit_date = (now() AT TIME ZONE 'Asia/Damascus')::date WHERE id = $1", [visit.id]);
         assert.equal((await post(`/api/lab/home-visits/${visit.id}/done`, {}, {cookie: lab.cookie})).json().visit.status, 'done');
         assert.equal((await post(`/api/home-visits/${visit.id}/cancel`, {}, {cookie: patient})).statusCode, 404, 'done cannot be cancelled');
     });

@@ -1,4 +1,5 @@
 // Doctor profiles and documents (doctor side), and the review workflow (admin side).
+import {endUpcomingAppointments} from './dashboard.js';
 import multipart from '@fastify/multipart';
 import {HttpError, requireRole} from './auth.js';
 import {facilityKinds, facilityServices, governorates, specialties, packageTopics} from './catalog.js';
@@ -164,7 +165,7 @@ export default async function doctorRoutes(app) {
             return {row, fields};
         });
         const {rows: [user]} = await app.pg.query('SELECT name, email, language FROM users WHERE id = $1', [request.params.id]);
-        await sendEmail(app, user.email, changeDecisionEmail(user, accepted, result.fields, note, app.config.appOrigin));
+        await sendEmail(app, user.email, changeDecisionEmail({...user, role: user.role || 'doctor'}, accepted, result.fields, note, app.config.appOrigin));
         return {profile: profileView(result.row)};
     };
     const changeSchema = {...adminOnly, schema: {
@@ -183,7 +184,8 @@ export default async function doctorRoutes(app) {
 
     app.delete('/api/doctor/documents/:id', {...doctorOnly, schema: {params: {type: 'object', properties: {id: {type: 'string', format: 'uuid'}}}}}, async request => {
         const profile = await loadProfile(app.pg, request.user.id);
-        if (!['draft', 'pending', 'rejected'].includes(profile.status)) throw new HttpError(403, 'documents_locked', 'Documents can only be changed before approval. Please contact support.');
+        // Not while under review: the team must see the licence it approves.
+        if (!['draft', 'rejected'].includes(profile.status)) throw new HttpError(403, 'documents_locked', 'Documents cannot be removed while under review or after approval. Please contact support.');
         return deleteDocument(app, request);
     });
 
@@ -266,7 +268,8 @@ export default async function doctorRoutes(app) {
         });
         const {rows: [user]} = await app.pg.query('SELECT name, email, language FROM users WHERE id = $1', [request.params.id]);
         await sendEmail(app, user.email, decisionEmail(user, 'doctor', to, note, app.config.appOrigin));
-        return {profile: profileView(profile)};
+        const ended = to === 'suspended' ? await endUpcomingAppointments(app, request, request.params.id) : 0;
+        return {profile: profileView(profile), appointments_ended: ended};
     };
     const decisionSchema = {...adminOnly, schema: {
         params: {type: 'object', properties: {id: {type: 'string', format: 'uuid'}}},

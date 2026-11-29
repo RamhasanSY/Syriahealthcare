@@ -11,6 +11,7 @@
 // results a lab issued live on in patients' files and licence documents may have to be kept for a while.
 //
 // Deleting needs a sign-in from the last 15 minutes, so a phone left signed in for weeks cannot wipe an account.
+import {endUpcomingAppointments} from './dashboard.js';
 import {clearSessionCookie, HttpError, requireRole} from './auth.js';
 import {notifyWaitlist} from './appointment-comfort.js';
 import {audit, transaction} from './db.js';
@@ -113,6 +114,7 @@ export default async function accountDeletionRoutes(app) {
             await audit(db, {actorId: user.id, action: 'account.deletion_requested', targetId: user.id, ip: request.ip});
         });
         clearSessionCookie(app, reply);
+        if (user.role === 'doctor') await endUpcomingAppointments(app, request, user.id);
         await sendEmail(app, user.email, deletionRequestedEmail(user));
         const {rows: admins} = await app.pg.query("SELECT name, email, language FROM users WHERE role = 'admin' AND disabled_at IS NULL");
         for (const admin of admins) await sendEmail(app, admin.email, adminNoticeEmail(admin, user, app.config.appOrigin));

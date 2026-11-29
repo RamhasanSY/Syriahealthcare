@@ -9,11 +9,16 @@
 </head>
 <body>
 <a class="skip" href="#main" data-en="Skip to content" data-ar="انتقل إلى المحتوى">انتقل إلى المحتوى</a>
-<header class="top"><div class="top-inner"><a class="brand" href="/account"><img src="/assets/logo.svg" alt=""><span data-en="SyriaHC" data-ar="صحة تك">صحة تك</span></a><div class="top-actions"><a class="btn ghost" href="/records" data-en="Patient files" data-ar="ملفات المرضى">ملفات المرضى</a><button class="lang" id="langToggle" type="button">English</button></div></div></header>
+<header class="top"><div class="top-inner"><a class="brand" href="/"><img src="/assets/logo.svg" alt=""><span data-en="SyriaHC" data-ar="صحة تك">صحة تك</span></a><div class="top-actions"><a class="btn ghost" href="/records" data-en="Patient files" data-ar="ملفات المرضى">ملفات المرضى</a><button class="lang" id="langToggle" type="button">English</button></div></div></header>
 <main id="main" class="wrap" aria-busy="true">
   <h1 data-en="Scan a lab result" data-ar="مسح نتيجة تحليل">مسح نتيجة تحليل</h1>
   <p class="lead" data-en="Point your phone camera at the QR code on the patient's paper from the lab, or type the code printed under it." data-ar="وجّه كاميرا هاتفك إلى رمز QR على ورقة المخبر التي يحملها المريض، أو اكتب الرمز المطبوع تحته.">وجّه كاميرا هاتفك إلى رمز QR على ورقة المخبر التي يحملها المريض، أو اكتب الرمز المطبوع تحته.</p>
   <div class="msg error" id="scanError" role="alert" tabindex="-1" hidden></div>
+  <section class="card" id="forPatient" hidden aria-labelledby="forPatientHeading">
+    <h2 id="forPatientHeading" data-en="This code is for your doctor" data-ar="هذا الرمز لطبيبك">هذا الرمز لطبيبك</h2>
+    <p data-en="Show the lab's paper to your doctor. Your doctor scans it and adds the result to your record. You do not need to do anything here." data-ar="أرِ ورقة المخبر لطبيبك. يمسحها طبيبك ويضيف النتيجة إلى سجلك. لا تحتاج إلى فعل شيء هنا.">أرِ ورقة المخبر لطبيبك. يمسحها طبيبك ويضيف النتيجة إلى سجلك. لا تحتاج إلى فعل شيء هنا.</p>
+    <div class="actions"><a class="btn ghost" href="/" data-en="Start page" data-ar="الصفحة الرئيسية">الصفحة الرئيسية</a><button class="btn ghost" type="button" id="doctorSignIn" hidden data-en="I am a doctor: sign in" data-ar="أنا طبيب: تسجيل الدخول">أنا طبيب: تسجيل الدخول</button></div>
+  </section>
   <p class="sr-only" id="announce" role="status"></p>
 
   <section class="card found" id="found" hidden tabindex="-1" aria-labelledby="foundTitle">
@@ -34,6 +39,6 @@
     <button class="btn" type="submit" id="lookupButton" data-en="Look up" data-ar="ابحث">ابحث</button>
   </form>
 </main>
-<footer><div class="wrap"><a href="/account" data-en="← My account" data-ar="حسابي ←">حسابي ←</a><a href="/dashboard" data-en="Appointments" data-ar="المواعيد">المواعيد</a><a href="/imprint" data-en="Operator" data-ar="الجهة المشغّلة">الجهة المشغّلة</a></div></footer>
+<footer><div class="wrap"><a href="/account" data-en="← My account" data-ar="→ حسابي">→ حسابي</a><a href="/dashboard" data-en="Appointments" data-ar="المواعيد">المواعيد</a><a href="/imprint" data-en="Operator" data-ar="الجهة المشغّلة">الجهة المشغّلة</a></div></footer>
 </body>
 </html>

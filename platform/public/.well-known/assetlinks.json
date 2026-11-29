@@ -1,0 +1,12 @@
+[
+  {
+    "relation": ["delegate_permission/common.handle_all_urls"],
+    "target": {
+      "namespace": "android_app",
+      "package_name": "com.syriahc.app",
+      "sha256_cert_fingerprints": [
+        "D4:4C:CF:2F:FF:EA:04:33:14:C0:81:C0:F4:E7:6D:FE:D7:B5:85:90:23:AB:76:63:E0:CB:89:4C:8A:59:9D:55"
+      ]
+    }
+  }
+]

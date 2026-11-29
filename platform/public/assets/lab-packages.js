@@ -6,7 +6,7 @@ document.addEventListener('DOMContentLoaded', async () => {
         node.append(...children);
         return node;
     };
-    const syp = n => n === null || n === undefined ? tr('no price', 'دون سعر') : new Intl.NumberFormat(Shc.lang === 'ar' ? 'ar-SY' : 'en-GB').format(n) + ' ' + tr('SYP', 'ل.س');
+    const syp = n => n === null || n === undefined ? tr('no price', 'دون سعر') : new Intl.NumberFormat(Shc.locale()).format(n) + ' ' + tr('SYP', 'ل.س');
     let data = null, editing = null;
 
     async function load() {
@@ -56,6 +56,7 @@ document.addEventListener('DOMContentLoaded', async () => {
             edit.onclick = () => startEdit(k);
             const remove = el('button', {type: 'button', className: 'link-btn', textContent: tr('Delete', 'حذف')});
             remove.onclick = async () => {
+                if (!window.confirm(tr(`Delete the package ${k.name}?`, `حذف الباقة ${k.name}؟`))) return;
                 busy(remove, true);
                 const res = await api(`/api/facility/packages/${k.id}/delete`, {});
                 busy(remove, false);

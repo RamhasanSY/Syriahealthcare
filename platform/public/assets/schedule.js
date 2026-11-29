@@ -80,7 +80,7 @@ document.addEventListener('DOMContentLoaded', async () => {
     }
 
     function renderTimeOff() {
-        const fmt = d => new Date(d + 'T12:00:00Z').toLocaleDateString(Shc.lang === 'ar' ? 'ar' : 'en-GB', {weekday: 'short', day: 'numeric', month: 'short', year: 'numeric', timeZone: 'UTC'});
+        const fmt = d => new Date(d + 'T12:00:00Z').toLocaleDateString(Shc.locale(), {weekday: 'short', day: 'numeric', month: 'short', year: 'numeric', timeZone: 'UTC'});
         $('offList').replaceChildren(...(data.timeOff.length ? data.timeOff.map(t => {
             const li = el('li'), info = el('span');
             info.append(el('strong', {textContent: t.starts_on === t.ends_on ? fmt(t.starts_on) : `${fmt(t.starts_on)} – ${fmt(t.ends_on)}`}));
@@ -112,7 +112,7 @@ document.addEventListener('DOMContentLoaded', async () => {
         }
         $('preview').replaceChildren(...[...byDate].map(([date, slots]) => {
             const day = el('div', {className: 'preview-day'});
-            day.append(el('h3', {textContent: new Date(date + 'T12:00:00Z').toLocaleDateString(Shc.lang === 'ar' ? 'ar' : 'en-GB', {weekday: 'long', day: 'numeric', month: 'long', timeZone: 'UTC'})}));
+            day.append(el('h3', {textContent: new Date(date + 'T12:00:00Z').toLocaleDateString(Shc.locale(), {weekday: 'long', day: 'numeric', month: 'long', timeZone: 'UTC'})}));
             const chips = el('div', {className: 'chips'});
             slots.forEach(s => chips.append(el('span', {className: 'chip', textContent: s.time})));
             day.append(chips);
@@ -156,6 +156,13 @@ document.addEventListener('DOMContentLoaded', async () => {
         $('offForm').reset();
         renderTimeOff();
         renderPreview();
+        if (r.data.booked_on_days_off) {
+            error('offError', {error: 'booked_on_days_off', message: Shc.plural(r.data.booked_on_days_off,
+                ['Saved. 1 appointment is already booked on these days: cancel it under Appointments so the patient is told.',
+                    'Saved. {n} appointments are already booked on these days: cancel them under Appointments so the patients are told.'],
+                ['حُفظ. هناك موعد محجوز في هذه الأيام: ألغه من المواعيد ليُبلَّغ المريض.', 'حُفظ. هناك موعدان محجوزان في هذه الأيام: ألغهما من المواعيد ليُبلَّغ المريضان.',
+                    'حُفظ. هناك {n} مواعيد محجوزة في هذه الأيام: ألغها من المواعيد ليُبلَّغ المرضى.', 'حُفظ. هناك {n} موعداً محجوزاً في هذه الأيام: ألغها من المواعيد ليُبلَّغ المرضى.'])});
+        }
     });
     $('offFrom').addEventListener('change', () => { if (!$('offTo').value || $('offTo').value < $('offFrom').value) $('offTo').value = $('offFrom').value; });
 

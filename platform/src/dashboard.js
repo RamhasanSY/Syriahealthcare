@@ -13,7 +13,7 @@ const uuidParam = {params: {type: 'object', properties: {id: {type: 'string', fo
 const noteBody = {type: 'object', additionalProperties: false, properties: {note: {type: 'string', maxLength: 300}}};
 
 // "2026-10-14 10:00": short and unambiguous in an SMS, whatever the phone's language.
-const smsTime = date => new Intl.DateTimeFormat('en-CA', {timeZone: TZ, year: 'numeric', month: '2-digit', day: '2-digit',
+export const smsTime = date => new Intl.DateTimeFormat('en-CA', {timeZone: TZ, year: 'numeric', month: '2-digit', day: '2-digit',
     hour: '2-digit', minute: '2-digit', hourCycle: 'h23'}).format(date).replace(',', '');
 
 const MESSAGES = {
@@ -51,7 +51,7 @@ export default async function dashboardRoutes(app) {
         const order = scope === 'past' ? 'a.starts_at DESC' : 'a.starts_at';
         // Only this doctor's own patients, and only what is needed to see them.
         const {rows} = await app.pg.query(
-            `SELECT a.id, a.status, a.starts_at, a.ends_at, a.reason, a.status_note, a.created_at, a.mode, u.name AS patient_name, u.phone AS patient_phone, u.email AS patient_email
+            `SELECT a.id, a.status, a.starts_at, a.ends_at, a.reason, a.status_note, a.created_at, a.mode, a.reschedule_count, a.for_name, u.name AS patient_name, u.phone AS patient_phone, u.email AS patient_email
              FROM appointments a JOIN users u ON u.id = a.patient_id
              WHERE a.doctor_id = $1 AND ${where} ORDER BY ${order} LIMIT 300`, [request.user.id]);
         const {rows: [counts]} = await app.pg.query(
@@ -94,6 +94,22 @@ export const PUSH = {
     declined: {title: ['Appointment request declined', 'تم الاعتذار عن طلب الموعد'], body: ['You can choose another time.', 'يمكنك اختيار وقت آخر.']},
     cancelled_by_doctor: {title: ['Appointment cancelled', 'تم إلغاء موعدك'], body: ['Open SyriaHC to see why.', 'افتح صحة تك لمعرفة السبب.']}
 };
+
+// A doctor who is suspended, switched off or leaving no longer sees the patients who booked. Their upcoming appointments
+// end here (requests declined, confirmed ones cancelled) and every patient is told, so nobody goes to a closed clinic.
+export const UNAVAILABLE_NOTE = 'الطبيب غير متاح على صحة تك حالياً / The doctor is not available on SyriaHC at the moment';
+export async function endUpcomingAppointments(app, request, doctorId) {
+    const {rows} = await app.pg.query(
+        `UPDATE appointments SET status = CASE WHEN status = 'requested' THEN 'declined'::appointment_status ELSE 'cancelled_by_doctor'::appointment_status END,
+                status_note = $2, updated_at = now()
+         WHERE doctor_id = $1 AND status IN ('requested', 'confirmed') AND starts_at > now() RETURNING *`, [doctorId, UNAVAILABLE_NOTE]);
+    for (const appointment of rows) {
+        await app.pg.query('UPDATE access_grants SET revoked_at = COALESCE(revoked_at, now()) WHERE appointment_id = $1', [appointment.id]);
+        await notifyPatient(app, request, appointment);
+    }
+    if (rows.length) await audit(app.pg, {actorId: request.user?.id, action: 'appointments.ended_for_doctor', targetId: doctorId, details: {appointments: rows.length}, ip: request.ip});
+    return rows.length;
+}
 
 // The decision is already saved; a failed message is logged but does not undo it.
 // Patients with an email address get an email; patients with a mobile number also get WhatsApp or SMS.

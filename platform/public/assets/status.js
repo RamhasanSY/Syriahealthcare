@@ -18,7 +18,7 @@ document.addEventListener('DOMContentLoaded', () => {
         const body = el('tbody');
         rows.forEach(r => {
             const row = el('tr');
-            r.forEach((cell, i) => row.append(i === 0 ? el('th', {scope: 'row', textContent: cell, dir: 'ltr'}) : el('td', {className: 'num', textContent: cell})));
+            r.forEach((cell, i) => row.append(i === 0 ? el('th', {scope: 'row', textContent: cell, dir: 'ltr'}) : el('td', {className: 'num', textContent: cell, dir: 'ltr'})));
             body.append(row);
         });
         t.append(el('thead', {}, tr_), body);
@@ -48,7 +48,7 @@ document.addEventListener('DOMContentLoaded', () => {
             data.requests.slowest.map(r => [r.route, String(r.count), ms(r.p50), ms(r.p95), String(r.errors)])));
         $('statusTables').replaceChildren(table(tr('Largest tables', 'أكبر الجداول'), [tr('Table', 'الجدول'), tr('Rows (about)', 'الصفوف (تقريباً)'), 'MB'],
             d.largest_tables.map(t => [t.name, String(t.rows), String(t.size_mb)])));
-        $('statusTime').textContent = tr('Checked at ', 'آخر فحص ') + new Date(data.checked_at).toLocaleTimeString(Shc.lang === 'ar' ? 'ar' : 'en-GB');
+        $('statusTime').textContent = tr('Checked at ', 'آخر فحص ') + new Date(data.checked_at).toLocaleTimeString(Shc.locale());
     }
 
     async function load() {

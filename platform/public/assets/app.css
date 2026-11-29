@@ -73,7 +73,7 @@ input[type=file]{font:inherit;font-size:15px;max-width:100%}
 .doc-list li:first-child{border-top:0}
 .doc-list .empty-row{color:var(--muted)}
 .sr-only{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0);white-space:nowrap}
-.table-wrap{overflow-x:auto;background:var(--white);border:1px solid var(--rule);border-radius:14px}
+.table-wrap{position:relative;overflow-x:auto;background:var(--white);border:1px solid var(--rule);border-radius:14px}
 table.list{width:100%;border-collapse:collapse;font-size:15px}
 table.list th,table.list td{padding:12px 14px;text-align:start;border-top:1px solid var(--rule);vertical-align:middle}
 table.list thead th{border-top:0;color:var(--muted);font-size:13px;font-weight:600}
@@ -281,3 +281,15 @@ table.values tr.flag-hh,table.values tr.flag-ll,table.values tr.flag-aa{backgrou
 .video-stage #local{position:absolute;inset-inline-end:12px;bottom:12px;width:28%;max-width:200px;border-radius:10px;border:2px solid #fff;background:#223}
 .call-actions{justify-content:center}
 .medical-note{margin-top:28px}
+/* Phones: links and tick boxes big enough to hit with a finger (about 44 px). */
+footer a{display:inline-flex;align-items:center;min-height:44px}
+a[href^="tel:"],a[href^="mailto:"]{display:inline-block;padding-block:10px;margin-block:-10px}
+input[type="checkbox"],input[type="radio"]{width:20px;height:20px;flex:none}
+/* Placeholders follow the page direction, also in fields that take either script. */
+[dir="rtl"] input[dir="auto"]:placeholder-shown,[dir="rtl"] textarea[dir="auto"]:placeholder-shown{direction:rtl;text-align:right}
+/* Start page services: two compact tiles side by side on phones, like an app's home screen. */
+.services{grid-template-columns:repeat(auto-fill,minmax(150px,1fr));gap:12px;margin-bottom:28px}
+.services .choice{padding:16px}
+.services .choice .icon{font-size:26px}
+.services .choice h3{margin:6px 0 2px;font-size:16px}
+.services .choice p{font-size:13px;line-height:1.5}

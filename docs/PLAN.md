@@ -1,5 +1,21 @@
 # Plan: Plattform online bringen (Ärzte, Labore, Krankenhäuser, Patienten)
 
+## Stand 29.11.2026: Endanwender-Test und Android-App
+
+Vor dem Bau der App wurde jede Funktion wie ein echter Nutzer auf einem Handy-Bildschirm (390 und 360 px, Arabisch und Englisch) durchgespielt: als Besucher, Patient, Arzt, Admin, Labor, Apotheke, Blutbank und Krankenhaus, auf einer lokalen Kopie mit Testdaten. Gefunden wurden rund 60 Punkte; die wichtigen sind behoben (PR „app-ready“):
+
+- **Anmeldung:** Codes in arabischen Ziffern (٠١٢٣) werden angenommen; fehlende arabische Fehlermeldungen ergänzt; gesperrte Konten erfahren mit richtigem Passwort, dass sie gesperrt sind.
+- **Startseite:** zeigt alle Dienste (Ärzte, Notdienst-Apotheken, Labor-Preise, Blutspende, Verzeichnis, Notrufnummern) und erkennt, wer angemeldet ist.
+- **Ohne Internet:** „Meine Termine“ und „Mein Konto“ sagen „keine Verbindung“, statt leer zu bleiben oder „nicht angemeldet“ zu melden. Unbekannte Adressen zeigen eine Seite mit Weg zurück statt JSON.
+- **Termine:** Wird ein Arzt gesperrt, abgeschaltet oder löscht sein Konto, werden seine kommenden Termine beendet und die Patienten informiert. Ärzte bekommen E-Mails bei neuen, verschobenen und abgesagten Terminen. Buchen für eine andere Person (z. B. das eigene Kind). Freier Tag über gebuchten Terminen wird gemeldet.
+- **Einrichtungen:** Eine Leistung entfernen (z. B. „Notaufnahme 24 h“) gilt sofort; nur neue Leistungen warten auf den Admin. Pakete mit weniger als 2 Tests verschwinden aus der öffentlichen Liste. Hausbesuche: Ankunftszeit muss im gewählten Zeitfenster liegen; Absagen des Patienten gehen ans Labor.
+- **Patienten:** Name im Konto änderbar; Sprache der E-Mails folgt der App; wer die App nutzt, bleibt angemeldet.
+- **Handy:** Syrische Monatsnamen (كانون الأول) mit einheitlichen Ziffern, arabische Mehrzahl (صيدليتان, 3 صيدليات), größere Tippflächen, Admin-Tabelle ohne Seitwärts-Scrollen, Zurück-Taste im Admin, Rückfragen vor endgültigen Aktionen.
+
+**Android-App** (`android/`, siehe `android/README.md`): Trusted Web Activity mit Bubblewrap, Paket `com.syriahc.app`, zeigt app.syriahc.com im Vollbild, syriahc.com als zweite Seite. Der Signier-Schlüssel liegt nur auf dem PC des Betreibers (Dokumente\SyriaHC-App). Beide Seiten veröffentlichen `/.well-known/assetlinks.json`; erst nach dem Server-Update öffnet die App ohne Adressleiste.
+
+**Noch offen für den Store:** echte Angaben in `/privacy`, `/imprint` und `/delete-account` (Kontakt-E-Mail, Telefon, Anschrift, verantwortliche Person, Hosting-Firma und Land); Google-Play-Konto als Organisation. Syrien ist als Kontoland bei Google laut Berichten (Sept. 2026) noch nicht wählbar.
+
 ## Stand 16.11.2026 (abends): was fertig ist und was offen ist
 
 Die Plattform läuft seit dem 07.11. auf app.syriahc.com, die Website auf syriahc.com. Alle Funktionen aus `docs/STUFE-2.md`, die acht neuen Dienste (PR #34, #35) und PR #36 (Prüf-Checkliste, Anmeldung mit E-Mail-Code, neuer Datenschutz-Entwurf) sind gebaut, getestet und auf dem Server. Was noch fehlt, hängt fast nur an Angaben und Konten, die nur du liefern kannst.
@@ -13,7 +29,7 @@ Die Plattform läuft seit dem 07.11. auf app.syriahc.com, die Website auf syriah
 | E. Passwort vergessen, E-Mails | ✅ erledigt (Absender noreply@syriahc.com) | – |
 | F. Website mit Plattform verbunden | ✅ erledigt (`PLATFORM_URL` gesetzt) | – |
 | G. Prüfablauf | **Gebaut (16.11.):** Freigeben geht erst nach drei Häkchen (Lizenz lesbar und gültig, Lizenznummer stimmt, Rückruf erfolgt); die Häkchen stehen im Verlauf. Vier-Augen-Prinzip nicht gebaut, weil es nur einen Admin gibt | – |
-| H. Test mit echten Praxen und Laboren | **Offen.** Ein Labor ist freigegeben (مخبر آلاء) | du |
+| H. Test mit echten Praxen und Laboren | **Offen.** Ein Labor ist freigegeben (مخبر الأمين, Raqqa). مخبر آلاء wurde am 29.11. endgültig gelöscht | du |
 | I. SMS, WhatsApp, Telegram | Code fertig. **Offen:** Konten bei einem SMS-Anbieter oder dem Telegram Gateway. Meta liefert WhatsApp nicht nach Syrien. Bis dahin melden sich Patienten per E-Mail-Code an | du |
 | J. Zweiter Faktor | ✅ Admins (Code per E-Mail), Ärzte vor geteilten Gesundheitsdaten | – |
 | K. Betrieb | Nächtliche Sicherung und Uptime-Prüfung laufen. **Offen:** Kopie der Sicherung außerhalb des Servers (Speicher bestellen), Wiederherstellung einmal üben | du + Claude |
@@ -33,7 +49,7 @@ Die Plattform läuft seit dem 07.11. auf app.syriahc.com, die Website auf syriah
 | `HEALTH_FILE=on` | Gesundheitsakte, Teilen mit Ärzten, Spenderregister, Medikamenten-Erinnerungen | geprüfte Datenschutzerklärung (B) |
 | `PUSH_PUBLIC_KEY`, `PUSH_PRIVATE_KEY` | Benachrichtigungen auf Handy und Computer | nur einmal Schlüssel erzeugen; braucht dein ausdrückliches OK für die Änderung an `.env` auf dem Server |
 
-**Google Play:** braucht ein Google-Konto als Organisation (D-U-N-S-Nummer der Firma), danach baut Claude die App-Hülle. Siehe `docs/STUFE-3.md`, Teil 3i.
+**Google Play:** braucht ein Google-Konto als Organisation „SyriaHC“ (D-U-N-S-Nummer der Firma). Die App-Hülle ist gebaut (29.11., siehe unten).
 
 ### Sicherheitsaudit 16./17.11.2026
 

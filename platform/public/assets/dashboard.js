@@ -8,7 +8,7 @@ document.addEventListener('DOMContentLoaded', async () => {
         completed: ['Done', 'تم', 'ok'], no_show: ['Missed', 'لم يحضر', 'wait']};
     let scope = 'requests', data = null, open = null;  // open: {id, action} for an expanded decline/cancel form
     const el = (tag, props = {}) => Object.assign(document.createElement(tag), props);
-    const locale = () => Shc.lang === 'ar' ? 'ar' : 'en-GB';
+    const locale = Shc.locale;
     const time = iso => new Date(iso).toLocaleTimeString(locale(), {hour: '2-digit', minute: '2-digit', timeZone: TZ});
     const day = iso => new Date(iso).toLocaleDateString(locale(), {weekday: 'long', day: 'numeric', month: 'long', timeZone: TZ});
     const dayKey = iso => new Intl.DateTimeFormat('en-CA', {timeZone: TZ}).format(new Date(iso));
@@ -69,6 +69,8 @@ document.addEventListener('DOMContentLoaded', async () => {
         if (a.patient_phone && a.patient_email) contact.append(' · ');
         if (a.patient_email) contact.append(el('a', {href: 'mailto:' + a.patient_email, textContent: a.patient_email, dir: 'ltr'}));
         li.append(contact);
+        if (a.for_name) li.append(el('p', {className: 'appt-doctor', dir: 'auto', textContent: tr('For: ', 'للمريض: ') + a.for_name}));
+        if (a.reschedule_count > 0) li.append(el('p', {className: 'muted-small', textContent: tr('Moved by the patient from an earlier agreed time.', 'نقله المريض من وقت متفق عليه سابقاً.')}));
         if (a.reason) li.append(el('p', {className: 'appt-reason', textContent: tr('Reason: ', 'السبب: ') + a.reason, dir: 'auto'}));
         if (a.status_note && scope === 'past') li.append(el('p', {className: 'appt-reason', textContent: tr('Note: ', 'ملاحظة: ') + a.status_note, dir: 'auto'}));
         const buttons = el('div', {className: 'actions'});
@@ -78,13 +80,17 @@ document.addEventListener('DOMContentLoaded', async () => {
         const add = (action, text, cls = 'btn') => {
             const b = el('button', {type: 'button', className: cls, textContent: text});
             b.setAttribute('aria-label', `${text}: ${a.patient_name}, ${day(a.starts_at)} ${time(a.starts_at)}`);
-            b.onclick = ['decline', 'cancel'].includes(action) ? () => { open = {id: a.id, action}; render(); } : () => act(a, action, b);
+            const sure = {'no-show': tr('Mark that the patient did not come?', 'تسجيل أن المريض لم يحضر؟'), complete: tr('Mark that the patient came?', 'تسجيل أن المريض حضر؟')}[action];
+            b.onclick = ['decline', 'cancel'].includes(action) ? () => { open = {id: a.id, action}; render(); }
+                : () => { if (!sure || window.confirm(sure)) act(a, action, b); };
             buttons.append(b);
         };
         if (open?.id === a.id) li.append(noteForm(a, open.action));
         else if (scope === 'requests') { add('confirm', tr('Confirm', 'تأكيد')); add('decline', tr('Decline', 'اعتذار'), 'btn danger'); }
         else if (scope === 'upcoming' && !started) add('cancel', tr('Cancel…', 'إلغاء…'), 'btn danger');
-        else if (scope === 'upcoming' && started) { add('complete', tr('Done', 'تم')); add('no-show', tr('Patient did not come', 'لم يحضر المريض'), 'btn ghost'); }
+        else if ((scope === 'upcoming' && started) || (scope === 'past' && a.status === 'confirmed')) {
+            add('complete', tr('Patient came', 'حضر المريض')); add('no-show', tr('Patient did not come', 'لم يحضر المريض'), 'btn ghost');
+        }
         if (buttons.children.length) li.append(buttons);
         return li;
     }

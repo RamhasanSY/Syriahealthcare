@@ -6,7 +6,7 @@ document.addEventListener('DOMContentLoaded', async () => {
         node.append(...children);
         return node;
     };
-    const day = iso => new Date(iso + 'T12:00:00Z').toLocaleDateString(Shc.lang === 'ar' ? 'ar' : 'en-GB', {weekday: 'long', day: 'numeric', month: 'long'});
+    const day = iso => new Date(iso + 'T12:00:00Z').toLocaleDateString(Shc.locale(), {weekday: 'long', day: 'numeric', month: 'long'});
     const STATUS = {requested: ['New request', 'طلب جديد', 'wait'], confirmed: ['Confirmed', 'مؤكد', 'ok'], declined: ['Declined', 'معتذر عنه', 'off'],
         cancelled_by_patient: ['Cancelled by the patient', 'ألغاه المريض', 'off'], cancelled_by_lab: ['Cancelled by you', 'ألغيتموه', 'off'], done: ['Done', 'تم', 'off']};
     let scope = 'open', data = null, ticket = 0;
@@ -29,7 +29,13 @@ document.addEventListener('DOMContentLoaded', async () => {
             busy(button, true);
             const res = await api(`/api/lab/home-visits/${visit.id}/${action}`, body);
             busy(button, false);
-            if (!res.ok) return showError('pageError', res.data);
+            if (!res.ok) {
+                const li = button.closest('li');
+                let box = li.querySelector('.msg.error');
+                if (!box) li.append(box = el('div', {className: 'msg error', role: 'alert', tabIndex: -1, id: `visitError-${visit.id}`}));
+                return showError(box.id, res.data);
+            }
+            $('pageError').hidden = true;
             await load();
             $('announce').focus();
         };
@@ -59,7 +65,7 @@ document.addEventListener('DOMContentLoaded', async () => {
             actions.append(confirm, decline);
         } else if (v.status === 'confirmed') {
             const done = el('button', {type: 'button', className: 'btn', textContent: tr('Samples taken', 'تم سحب العينات')});
-            done.addEventListener('click', () => act(v, 'done', done)());
+            done.addEventListener('click', () => window.confirm(tr('Mark the samples as taken?', 'تسجيل أن العينات سُحبت؟')) && act(v, 'done', done)());
             const cancel = el('button', {type: 'button', className: 'btn danger', textContent: tr('Cancel visit', 'إلغاء الزيارة')});
             cancel.addEventListener('click', () => act(v, 'cancel', cancel, {note: note.value})());
             li.append(noteField);
@@ -84,5 +90,9 @@ document.addEventListener('DOMContentLoaded', async () => {
 
     document.querySelectorAll('#tabs [role="tab"]').forEach(tab => tab.addEventListener('click', () => { scope = tab.dataset.scope; load(); }));
     document.addEventListener('shc:language', () => data && render());
+    // New requests appear by themselves (every minute while the page is open), but not while a note is being typed.
+    setInterval(() => {
+        if (document.visibilityState === 'visible' && !document.activeElement?.matches('input, textarea')) load();
+    }, 60_000);
     await load();
 });
