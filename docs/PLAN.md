@@ -13,7 +13,7 @@ Die Plattform läuft seit dem 07.11. auf app.syriahc.com, die Website auf syriah
 | E. Passwort vergessen, E-Mails | ✅ erledigt (Absender noreply@syriahc.com) | – |
 | F. Website mit Plattform verbunden | ✅ erledigt (`PLATFORM_URL` gesetzt) | – |
 | G. Prüfablauf | **Gebaut (16.11.):** Freigeben geht erst nach drei Häkchen (Lizenz lesbar und gültig, Lizenznummer stimmt, Rückruf erfolgt); die Häkchen stehen im Verlauf. Vier-Augen-Prinzip nicht gebaut, weil es nur einen Admin gibt | – |
-| H. Test mit echten Praxen und Laboren | **Offen.** Ein Labor ist freigegeben (مخبر آلاء) | du |
+| H. Test mit echten Praxen und Laboren | **Offen.** Ein Labor ist freigegeben (مخبر الأمين, Raqqa). مخبر آلاء wurde am 29.11. endgültig gelöscht | du |
 | I. SMS, WhatsApp, Telegram | Code fertig. **Offen:** Konten bei einem SMS-Anbieter oder dem Telegram Gateway. Meta liefert WhatsApp nicht nach Syrien. Bis dahin melden sich Patienten per E-Mail-Code an | du |
 | J. Zweiter Faktor | ✅ Admins (Code per E-Mail), Ärzte vor geteilten Gesundheitsdaten | – |
 | K. Betrieb | Nächtliche Sicherung und Uptime-Prüfung laufen. **Offen:** Kopie der Sicherung außerhalb des Servers (Speicher bestellen), Wiederherstellung einmal üben | du + Claude |
