@@ -949,7 +949,12 @@
             renderJobs();
         });
     }
+    const linkedQuery = new URLSearchParams(window.location.search).get('q')?.trim().slice(0, 120) || '';
     Object.keys(directories).filter(kind => $(kind + 'List')).forEach(kind => {
+        if (linkedQuery) {
+            $(kind + 'Search').value = linkedQuery;
+            directoryState[kind].query = normalize(linkedQuery);
+        }
         $(kind + 'Search').addEventListener('input', e => {
             directoryState[kind].query = normalize(e.target.value.trim());
             directoryState[kind].limit = 12;
