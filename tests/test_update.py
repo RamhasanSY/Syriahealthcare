@@ -10,25 +10,6 @@ from scripts import update as u
 
 
 class CollectorTests(unittest.TestCase):
-    def test_news_rss_preserves_headlines_and_stable_ids(self):
-        item = self.verified(self.news(title='Syria & health <news> أخبار', source='Publisher'))
-        root = u.ElementTree.fromstring(u.news_rss([item, item]))
-        entries = root.findall('./channel/item')
-        self.assertEqual(len(entries), 1)
-        self.assertEqual(entries[0].findtext('title'), item['title'])
-        self.assertEqual(entries[0].findtext('link'), item['url'])
-        self.assertEqual(entries[0].findtext('description'), 'Source: Publisher')
-        changed = {**item, 'verified_at': (u.now() + timedelta(hours=12)).isoformat()}
-        next_root = u.ElementTree.fromstring(u.news_rss([changed]))
-        self.assertEqual(entries[0].findtext('guid'), next_root.findtext('./channel/item/guid'))
-        self.assertEqual(entries[0].findtext('pubDate'), next_root.findtext('./channel/item/pubDate'))
-
-    def test_news_rss_rejects_unsafe_unverified_and_old_items(self):
-        items = [self.news(), self.verified(self.news(url='javascript:alert(1)')),
-                 self.verified(self.news(published=(u.now() - timedelta(days=46)).isoformat())),
-                 self.verified(self.news(published=(u.now() + timedelta(days=2)).isoformat()))]
-        self.assertEqual(u.ElementTree.fromstring(u.news_rss(items)).findall('./channel/item'), [])
-
     def news(self, **fields):
         return {'title': 'New cardiac services in Syria', 'url': 'https://example.org/clinic', 'published': u.now().isoformat(), 'raw_summary': 'Hospital teams in Damascus provide cardiac care.', **fields}
 
@@ -37,19 +18,6 @@ class CollectorTests(unittest.TestCase):
 
     def verified(self, item, kind='news'):
         return {**item, 'verification_version': 2, 'source_id': 'example', 'verified_at': u.now().isoformat()}
-
-    def test_reliefweb_jobs_use_listed_employer_and_skip_tenders(self):
-        def entry(title, category):
-            return ('<item><title>%s</title><link>https://reliefweb.int/job/1/x</link><pubDate>%s</pubDate>'
-                    '<description>&lt;div&gt;Country: Syrian Arab Republic&lt;/div&gt;&lt;div&gt;Organization: GOAL&lt;/div&gt;'
-                    '&lt;div&gt;Closing date: %s&lt;/div&gt;</description><category>%s</category></item>'
-                    % (title, u.format_datetime(u.now()), (u.now() + timedelta(days=5)).strftime('%d %b %Y'), category))
-        xml = ('<rss><channel>' + entry('Nurse', 'Health') + entry('Soil lab', 'Tender/RFPs/EOIs') + '</channel></rss>').encode()
-        source = {'id': 'rw', 'name': 'RW', 'organisation': 'ReliefWeb listing', 'sector': 'ngo', 'url': 'https://reliefweb.int/jobs/rss.xml'}
-        with patch.object(u, 'fetch', return_value=xml):
-            items, total = u.reliefweb_jobs(source)
-        self.assertEqual((total, len(items)), (2, 1))
-        self.assertEqual((items[0]['organisation'], items[0]['sector']), ('GOAL', 'healthcare'))
 
     def test_platform_doctors_keep_public_fields_and_link_to_booking(self):
         catalog = {'specialties': {'cardiology': ['Cardiology', 'أمراض القلب']}, 'governorates': {'aleppo': ['Aleppo', 'حلب']}}
@@ -261,163 +229,12 @@ class CollectorTests(unittest.TestCase):
         self.assertEqual((rows[0]['name'], rows[0]['name_ar'], rows[0]['city'], rows[0]['city_ar']), ('Mouasat Hospital', 'مشفى المواساة', 'Damascus', 'دمشق'))
         self.assertEqual((rows[0]['phone'], rows[0]['emergency'], rows[0]['source_url']), ('+963 11 1', True, 'https://www.openstreetmap.org/node/1'))
 
-    def test_reliefweb_api_used_when_appname_is_set(self):
-        closing = (u.now() + timedelta(days=5)).isoformat()
-        payload = {'data': [{'fields': {'title': 'Nurse', 'url': 'https://reliefweb.int/job/9/nurse', 'date': {'created': u.now().isoformat(), 'closing': closing},
-                                        'source': [{'name': 'GOAL'}], 'country': [{'name': 'Syrian Arab Republic'}], 'theme': [{'name': 'Health'}]}}]}
-        source = {'id': 'rw', 'name': 'RW', 'organisation': 'ReliefWeb listing', 'sector': 'ngo', 'url': 'https://reliefweb.int/jobs/rss.xml'}
-        with patch.dict(u.os.environ, {'RELIEFWEB_APPNAME': 'syriahealthcare'}), patch.object(u, 'fetch', return_value=json.dumps(payload).encode()) as fetch:
-            items, total = u.reliefweb_jobs(source)
-        self.assertIn('api.reliefweb.int', fetch.call_args[0][0])
-        self.assertEqual((total, items[0]['organisation'], items[0]['sector']), (1, 'GOAL', 'healthcare'))
-
-    def test_gzip_feed_decoding(self):
-        xml = b'<rss><channel /></rss>'
-        response = io.BytesIO(gzip.compress(xml)); response.status = 200
-        with patch.object(u.urllib.request, 'urlopen', return_value=response):
-            self.assertEqual(u.fetch('https://example.org/feed'), xml)
-
-    def test_original_headlines_and_html_entities(self):
-        xml = b'<rss><channel><item><title>Health &amp; care in Syria</title><link>https://example.org/clinic</link><pubDate>Thu, 01 Oct 2026 10:00:00 +0000</pubDate><description>&lt;p&gt;Clinic news&lt;/p&gt;</description></item></channel></rss>'
-        row = u.parse_feed(xml, 'Example')[0]
-        self.assertEqual(row['title'], 'Health & care in Syria')
-        self.assertEqual(row['raw_summary'], 'Clinic news')
-
-    def test_atom_uses_article_link_not_self_link(self):
-        xml = b'<feed xmlns="http://www.w3.org/2005/Atom"><entry><title>Clinic</title><link rel="self" href="https://example.org/api"/><link rel="alternate" href="https://example.org/article"/><updated>2026-10-01T10:00:00Z</updated></entry></feed>'
-        self.assertEqual(u.parse_feed(xml, 'Example')[0]['url'], 'https://example.org/article')
-
-    def test_non_feed_responses_fail(self):
-        with self.assertRaises(ValueError):
-            u.parse_feed(b'<html></html>', 'Example')
-
-    def test_sana_repairs_only_identical_media_namespace(self):
-        source = {'id': 'sana-health', 'name': 'SANA', 'url': 'https://sana.sy/health/feed/'}
-        published = u.format_datetime(u.now(), usegmt=True)
-        header = 'xmlns:media="http://search.yahoo.com/mrss/"'
-        feed = f'<rss version="2.0" {header} {header}><channel><item><title>New hospital in Damascus</title><link>https://sana.sy/health/123/</link><pubDate>{published}</pubDate></item></channel></rss>'
-        with patch.object(u, 'fetch', return_value=feed.encode()):
-            records, total = u.sana_news(source)
-        self.assertEqual(total, 1)
-        self.assertEqual(records[0]['source_id'], 'sana-health')
-        self.assertEqual(records[0]['title'], 'New hospital in Damascus')
-        conflicting = feed.replace(header, 'xmlns:media="https://example.org/other"', 1)
-        with patch.object(u, 'fetch', return_value=conflicting.encode()):
-            with self.assertRaises(u.ElementTree.ParseError):
-                u.sana_news(source)
-
-    def test_sana_does_not_hide_other_malformed_xml(self):
-        with patch.object(u, 'fetch', return_value=b'<rss><channel>'):
-            records, status = u.collect_source({'id': 'sana', 'name': 'SANA', 'adapter': 'sana_rss', 'url': 'https://sana.sy/health/feed/'}, 'news')
-        self.assertEqual(records, [])
-        self.assertEqual(status['state'], 'error')
-
     def ministry_card(self, title='خدمات صحية جديدة في دمشق', published=None, href='/news/خبر', lead='رعاية طبية في دمشق'):
         return f'<a href="{href}"><article><h3>{title}</h3><p>{lead}</p><span>{published or u.now().date().isoformat()}</span></article></a>'
-
-    def test_ministry_preserves_original_dates_titles_and_safe_article_links(self):
-        source = {'id': 'sy-moh-news', 'name': 'Syrian Ministry of Health', 'url': 'https://moh.gov.sy/news', 'website': 'https://moh.gov.sy/news'}
-        page = self.ministry_card() + self.ministry_card(href='/tenders/123') + self.ministry_card(href='https://unrelated.example/news/123')
-        with patch.object(u, 'fetch', return_value=page.encode()):
-            records, total = u.ministry_news(source)
-        self.assertEqual(total, 1)
-        self.assertEqual(len(records), 1)
-        self.assertEqual(records[0]['title_ar'], 'خدمات صحية جديدة في دمشق')
-        self.assertEqual(records[0]['published'], u.now().date().isoformat())
-        self.assertEqual(records[0]['url'], 'https://moh.gov.sy/news/%D8%AE%D8%A8%D8%B1')
-        self.assertEqual(records[0]['evidence']['geography'], 'دمشق')
-        self.assertEqual(records[0]['verification_version'], 2)
-
-    def test_ministry_filters_foreign_nonhealth_old_and_future_news(self):
-        source = {'id': 'sy-moh-news', 'name': 'Syrian Ministry of Health', 'url': 'https://moh.gov.sy/news', 'website': 'https://moh.gov.sy/news'}
-        page = (self.ministry_card(title='New hospital in Sudan', lead='New care facilities in Sudan')
-                + self.ministry_card(title='Election in Damascus', lead='Political announcements')
-                + self.ministry_card(published=(u.now() - timedelta(days=46)).date().isoformat())
-                + self.ministry_card(published=(u.now() + timedelta(days=2)).date().isoformat()))
-        with patch.object(u, 'fetch', return_value=page.encode()):
-            records, total = u.ministry_news(source)
-        self.assertEqual(total, 4)
-        self.assertEqual(records, [])
-
-    def test_ministry_missing_or_invalid_dates_and_changed_layout_report_errors(self):
-        source = {'id': 'sy-moh-news', 'name': 'Syrian Ministry of Health', 'adapter': 'ministry_news', 'url': 'https://moh.gov.sy/news', 'website': 'https://moh.gov.sy/news'}
-        for page in [self.ministry_card(published='Date coming soon'), self.ministry_card(published='2026-02-31'), '<html><p>وزارة الصحة</p></html>']:
-            with self.subTest(page=page), patch.object(u, 'fetch', return_value=page.encode()):
-                records, status = u.collect_source(source, 'news')
-            self.assertEqual(records, [])
-            self.assertEqual(status['state'], 'error')
 
     def test_unsafe_urls_are_rejected(self):
         for url in ['javascript:alert(1)', 'https://user:password@example.org', 'not-a-url']:
             self.assertFalse(u.canonical_url(url))
-
-    def test_eligible_syria_health_news(self):
-        self.assertTrue(u.eligible_news(self.news()))
-
-    def test_foreign_and_nonmedical_news_are_rejected(self):
-        for title, body in [('Floods in Nepal', 'Flood recovery in Nepal'), ('Hospital opens in Sudan', 'Published by Syrian American Medical Society Foundation'), ('Election campaign in Syria', 'New political party in Damascus')]:
-            self.assertFalse(u.eligible_news(self.news(title=title, raw_summary=body)))
-
-    def test_publisher_footer_is_not_country_evidence(self):
-        self.assertEqual(u.clean_body('Hospital in Nepal. The post Hospital first appeared on Syrian American Medical Society.'), 'Hospital in Nepal.')
-        self.assertFalse(u.eligible_news(self.news(title='Hospital in Nepal', raw_summary='Syrian American Medical Society Foundation')))
-
-    def test_news_requires_recent_nonfuture_date(self):
-        for date in [None, 'nonsense', (u.now() - timedelta(days=46)).isoformat(), (u.now() + timedelta(days=3)).isoformat()]:
-            self.assertFalse(u.eligible_news(self.news(published=date)))
-
-    def test_jobs_require_syria_and_confirmed_open_deadline(self):
-        self.assertTrue(u.job_valid(self.job()))
-        for fields in [{'deadline': None}, {'deadline': '2026-02-31'}, {'deadline': (u.now()-timedelta(days=1)).date().isoformat()}, {'location': 'Nigeria'}, {'location': ''}, {'published': (u.now()+timedelta(days=4)).isoformat()}]:
-            self.assertFalse(u.job_valid(self.job(**fields)))
-
-    def test_job_stays_open_on_closing_date(self):
-        self.assertTrue(u.job_valid(self.job(deadline=u.now().date().isoformat())))
-
-    def test_legacy_records_are_never_retained(self):
-        statuses = [{'id': 'example', 'state': 'error'}]
-        self.assertEqual(u.merge_records([self.news()], [], 'news', statuses), [])
-        self.assertEqual(u.merge_records([self.job()], [], 'jobs', statuses), [])
-
-    def test_successful_employer_snapshot_removes_withdrawn_jobs(self):
-        self.assertEqual(u.merge_records([self.verified(self.job())], [], 'jobs', [{'id':'example', 'state':'ok'}]), [])
-
-    def test_failed_employer_keeps_only_recently_checked_unexpired_jobs(self):
-        good = self.verified(self.job())
-        old = {**good, 'verified_at': (u.now()-timedelta(hours=73)).isoformat()}
-        statuses = [{'id':'example', 'state':'error'}]
-        self.assertEqual(u.merge_records([good], [], 'jobs', statuses), [good])
-        self.assertEqual(u.merge_records([old], [], 'jobs', statuses), [])
-
-    def test_deduplicate_tracking_links_and_matching_headlines(self):
-        a = self.verified(self.news())
-        b = {**a, 'url': a['url']+'?utm_source=rss'}
-        c = {**a, 'url': 'https://example.org/duplicate'}
-        self.assertEqual(len(u.merge_records([], [a,b,c], 'news', [{'id':'example','state':'ok'}])), 1)
-
-    def test_sams_filters_closed_and_foreign_positions(self):
-        source = {'id':'sams', 'name':'SAMS', 'organisation':'SAMS', 'website':'https://example.org/jobs', 'url':'https://example.org/api'}
-        row = {'PositionName':'Nurse', 'PositionForCondidateID':10, 'StartingDate':u.now().date().isoformat(), 'EndingDate':(u.now()+timedelta(days=3)).date().isoformat(), 'PositionLocationName':'Syria / Damascus', 'btnwork':True, 'StatusOfPositionName':'Available'}
-        payload = {'success':True,'data':[row,{**row,'PositionForCondidateID':11,'btnwork':False},{**row,'PositionForCondidateID':12,'PositionLocationName':'Jordan'}]}
-        with patch.object(u, 'fetch', return_value=json.dumps(payload).encode()):
-            records, _ = u.sams_jobs(source)
-        self.assertEqual(len(records), 1)
-        self.assertEqual(records[0]['reference'], '10')
-        self.assertEqual(records[0]['evidence']['deadline'], row['EndingDate'])
-
-    def test_ida_details_supply_location_and_deadline(self):
-        deadline = (u.now()+timedelta(days=2)).strftime('%B %d, %Y')
-        page = f'<p>Expiry Date: {deadline}</p><p>Position: Nurse</p><p>Department: Health</p><p>Workspace: Syria - Aleppo City</p><p>IDA is a medical organization.</p>'
-        source = {'id':'ida','name':'IDA','organisation':'IDA','url':'https://example.org/feed/'}
-        with patch.object(u, 'fetch', return_value=page.encode()):
-            record = u.ida_detail(self.job(),source)
-        self.assertEqual(record['location'], 'Syria - Aleppo City')
-        self.assertEqual(record['title_en'], 'Nurse')
-
-    def test_ida_missing_fields_fail_without_guessing(self):
-        with patch.object(u,'fetch',return_value=b'<p>Nurse in Syria. Apply soon.</p>'):
-            with self.assertRaises(ValueError):
-                u.ida_detail(self.job(), {'url':'https://example.org/feed/'})
 
     def test_atomic_json_is_valid_unicode(self):
         with tempfile.TemporaryDirectory() as d:
@@ -425,57 +242,6 @@ class CollectorTests(unittest.TestCase):
             u.write(path, {'items':[{'title':'ممرض'}]})
             self.assertEqual(json.loads(path.read_text(encoding='utf-8'))['items'][0]['title'],'ممرض')
             self.assertFalse(path.with_suffix('.tmp').exists())
-
-    def test_source_failure_is_reported_not_silently_empty(self):
-        with patch.object(u,'fetch',side_effect=OSError('unavailable')):
-            records, status = u.collect_source({'id':'example','name':'Example','adapter':'rss','url':'https://example.org/feed'},'news')
-        self.assertEqual(records,[])
-        self.assertEqual(status['state'],'error')
-
-    def test_exact_job_deadline_expires_within_day(self):
-        self.assertFalse(u.job_valid(self.job(deadline=(u.now()-timedelta(minutes=1)).isoformat())))
-
-    def test_invalid_exact_deadline_is_rejected_without_crashing(self):
-        self.assertFalse(u.job_valid(self.job(deadline_at='not a timestamp')))
-
-    def test_future_verification_cannot_extend_cached_jobs(self):
-        item = {**self.verified(self.job()), 'verified_at': (u.now()+timedelta(days=2)).isoformat()}
-        self.assertEqual(u.merge_records([item], [], 'jobs', [{'id':'example', 'state':'error'}]), [])
-
-    def test_published_geography_uses_location_instead_of_publisher_name(self):
-        item = self.news(title='Syrian Arab Red Crescent opens clinic in Aleppo')
-        with patch.object(u, 'fetch', return_value=b'feed'), patch.object(u, 'parse_feed', return_value=[item]):
-            records, _ = u.news_records({'id':'example', 'name':'Example', 'url':'https://example.org/feed'})
-        self.assertEqual(records[0]['evidence']['geography'], 'Aleppo')
-
-    def test_nrc_imports_only_public_syria_jobs(self):
-        source = {'id':'nrc-jobs','name':'NRC','organisation':'Norwegian Refugee Council','sector':'ngo','adapter':'nrc_jobs','url':'https://example.org/jobs'}
-        row = {'Id':'123','TenantId':'23109900','Heading':'Programme officer','IsInternet':True,'WorkPlaceFacet':'Syria','Workplace3':'Damascus','PublishedDate':u.now().strftime('%d/%m/%Y'),'ApplicationDeadline':(u.now()+timedelta(days=3)).isoformat(),'OpenAdvertUrl':'https://23109900.webcruiter.no/Main/Recruit/Public/123','JobType':'Contract'}
-        payload = {'Total':4,'Data':[row,{**row,'IsInternet':False},{**row,'WorkPlaceFacet':'Venezuela'},{**row,'TenantId':'unrelated'}]}
-        with patch.object(u,'fetch',return_value=json.dumps(payload).encode()):
-            records, total = u.nrc_jobs(source)
-        self.assertEqual(len(records),1)
-        self.assertEqual(records[0]['sector'],'ngo')
-        self.assertEqual(records[0]['location'],'Syria / Damascus')
-        self.assertIn('deadline_at',records[0])
-        self.assertFalse(records[0]['listing_page'])
-
-    def test_nrc_rejects_incomplete_snapshot(self):
-        with patch.object(u,'fetch',return_value=b'{"Total":5,"Data":[]}'):
-            with self.assertRaises(ValueError):
-                u.nrc_jobs({'url':'https://example.org/jobs'})
-
-    def test_drc_filters_country_and_source_dates(self):
-        date = (u.now()+timedelta(days=3)).strftime('%m/%d/%Y %I:%M:%S %p')
-        published = u.now().strftime('%m/%d/%Y %I:%M:%S %p')
-        row = f'<article class="jobList__item" data-title="Protection Officer" data-country="Syria" data-published="{published}" data-deadline="{date}"><a href="/jobs/job?id=12"></a></article>'
-        page = '<section id="jobList">'+row+row.replace('Syria','Ukraine')+'</section>'
-        source = {'id':'drc-jobs','name':'DRC','organisation':'Danish Refugee Council','sector':'ngo','adapter':'drc_jobs','url':'https://drc.ngo/en/about-us/careers/vacancies/'}
-        with patch.object(u,'fetch',return_value=page.encode()):
-            records, total = u.drc_jobs(source)
-        self.assertEqual(total,2)
-        self.assertEqual(len(records),1)
-        self.assertEqual(records[0]['url'],'https://drc.ngo/jobs/job?id=12')
 
 if __name__ == '__main__':
     unittest.main()

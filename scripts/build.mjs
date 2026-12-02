@@ -5,24 +5,12 @@ import path from 'node:path';
 
 const root = fileURLToPath(new URL('../', import.meta.url));
 
-// Two websites are built from this repository and link to each other:
-// - syriahc.com, SyriaHC (صحة تك): health services. Doctors, dentists, hospitals, pharmacies, labs, blood banks,
-//   emergency numbers, pregnancy planning and online booking.
-// - syriahealthcare.com, Syria Healthcare: healthcare and NGO jobs and healthcare news, in its original green look.
-// Both use pages/_layout.html, assets/style.css and assets/app.js.
+// syriahc.com, SyriaHC (صحة تك): doctors, dentists, hospitals, pharmacies, labs, blood banks, emergency numbers,
+// pregnancy planning and online booking. Its sister site syriahealthcare.com (jobs and news) has its own repository,
+// RamhasanSY/syriahealthcare-news, and reads the directory names from syriahc.com/data/*.json.
 const HC = 'https://syriahc.com/', NEWS = 'https://syriahealthcare.com/', PLATFORM = 'https://app.syriahc.com/';
 // SyriaHC's directories. The installed app saves them all for use without internet.
 const DIRECTORIES = ['doctors.json', 'dentists.json', 'labs.json', 'hospitals.json', 'pharmacies.json', 'blood-banks.json'];
-
-// The stylesheet is written in SyriaHC colours; the Syria Healthcare copy swaps each for its original colour.
-const SYRIA_HEALTHCARE_COLOURS = {
-  '#1a3a5c': '#173e36', '#556578': '#53665c', '#fbfaf7': '#fafbf8', '#1d7470': '#21624d', '#f1dfb4': '#d7ed9f',
-  '#e7f1f0': '#eaf1e8', '#dde3ea': '#dfe6dd', '#d3dde8': '#d2dfd8', '#238a85': '#7d9d63', '#e8eef3': '#e9eee2',
-  '#c5d3df': '#c6d5b8', '#7fb3ae': '#8caa75', '#b9cfdb': '#b8cda3', '#1a3a5c12': '#173e3612', '#1a3a5c15': '#173e3615',
-  '#c4d4e0': '#c4d7cb', '#1a3a5c04': '#173e3604', '#637489': '#6e8075', '#a7b6c6': '#a9bca8', '#1a3a5c08': '#173e3608',
-  '#bcc8d4': '#becbb8', '#7fa8b0': '#88a179', '#d6dfe8': '#d8e1d3', '#d2dde8': '#d2e0d8', '#aab9c8': '#abbeb1',
-  'rgba(26,58,92,.12)': 'rgba(23,62,54,.12)', '#9fb0c2': '#9fb2a4'
-};
 
 const page = (name, label, title, description, options = {}) => ({name, nav: true, label, title, description, ...options});
 const notFound = brand => page('404', ['Page not found', 'الصفحة غير موجودة'], [`Page not found — ${brand[0]}`, `الصفحة غير موجودة — ${brand[1]}`],
@@ -73,53 +61,24 @@ const sites = [{
       ['A step-by-step pregnancy guide based on WHO recommendations, a due-date and checkup planner, warning signs and a birth checklist.', 'دليل للحمل خطوة بخطوة مبني على توصيات منظمة الصحة العالمية، ومخطط لموعد الولادة والزيارات، وعلامات الخطر وقائمة الاستعداد للولادة.']),
     notFound(['SyriaHC', 'صحة تك']), offline(['SyriaHC', 'صحة تك'])
   ]
-}, {
-  out: 'dist-news', url: NEWS, key: 'syriahealthcare', brand: ['Syria Healthcare', 'الرعاية الصحية في سوريا'], themeColor: '#173e36', faviconVersion: 2,
-  wordmark: '<span class="wordmark-en">Syria Healthcare<span>.</span></span><span class="wordmark-ar" lang="ar">الرعاية الصحية في سوريا</span>',
-  footerWordmark: 'Syria Healthcare<span>.</span>',
-  ogAlt: 'Syria Healthcare: healthcare and humanitarian opportunities in Syria, with a jasmine and courtyard arch logo.',
-  utility: '<span data-en="An independent window into Syria’s health &amp; humanitarian sector" data-ar="نافذة مستقلة على القطاع الصحي والإنساني في سوريا">An independent window into Syria’s health &amp; humanitarian sector</span><a href="about.html#sources"><span class="dot"></span><span data-en="Checked twice daily" data-ar="تُفحص المصادر مرتين يومياً">Checked twice daily</span></a>',
-  elsewhere: menuLink(HC, ['Doctors & hospitals ↗', 'الأطباء والمشافي ↖']),
-  feeds: `<link rel="alternate" type="application/rss+xml" title="Syria Healthcare news" href="${NEWS}data/news.xml">
-  <link rel="alternate" type="application/rss+xml" title="Syria Healthcare jobs" href="${NEWS}data/jobs.xml">`,
-  offlineNote: ['This page has not been saved on your phone yet. Every page you opened before still works without internet:',
-    'لم تُحفظ هذه الصفحة على هاتفك بعد. كل صفحة فتحتها سابقاً تعمل دون إنترنت:'],
-  // Logo, icons, sharing image and app manifest of Syria Healthcare replace SyriaHC's.
-  brandFiles: 'brands/syriahealthcare',
-  colours: SYRIA_HEALTHCARE_COLOURS,
-  files: ['sources.json', 'assets'],
-  data: ['news.json', 'jobs.json', 'news.xml', 'jobs.xml', 'status.json', 'editor.json'],
-  pages: [
-    page('index', ['Home', 'الرئيسية'], ['Syria Healthcare — healthcare and NGO jobs and health news', 'الرعاية الصحية في سوريا — وظائف صحية وإنسانية وأخبار صحية'],
-      ['Find healthcare and NGO jobs in Syria and follow healthcare news from original sources — in English and Arabic.', 'ابحث عن وظائف صحية وإنسانية في سوريا وتابع أخبار القطاع الصحي من مصادرها الأصلية — بالعربية والإنجليزية.'],
-      {nav: false, source: 'home-news'}),
-    page('jobs', ['Jobs', 'الوظائف'], ['Healthcare and NGO jobs in Syria — Syria Healthcare', 'وظائف صحية وإنسانية في سوريا — الرعاية الصحية في سوريا'],
-      ['Verified healthcare, humanitarian and NGO vacancies in Syria, directly from employers, with clear closing dates.', 'وظائف صحية وإنسانية وفي المنظمات داخل سوريا، موثقة ومباشرة من جهات التوظيف، مع مواعيد إغلاق واضحة.']),
-    page('news', ['News', 'الأخبار'], ['Syria healthcare news — Syria Healthcare', 'أخبار القطاع الصحي في سوريا — الرعاية الصحية في سوريا'],
-      ['Original headlines from the Ministry of Health, WHO, the Red Crescent and NGOs about healthcare in Syria.', 'عناوين أصلية من وزارة الصحة ومنظمة الصحة العالمية والهلال الأحمر والمنظمات عن الرعاية الصحية في سوريا.']),
-    page('about', ['About', 'من نحن'], ['About Syria Healthcare and our sources', 'عن الرعاية الصحية في سوريا ومصادرنا'],
-      ['Who we are, how we select jobs and news, and the original sources we check twice daily.', 'من نحن، وكيف نختار الوظائف والأخبار، والمصادر الأصلية التي نفحصها مرتين يومياً.']),
-    notFound(['Syria Healthcare', 'الرعاية الصحية في سوريا']), offline(['Syria Healthcare', 'الرعاية الصحية في سوريا'])
-  ]
 }];
 
 const href = page => page.name === 'index' ? './' : page.name + '.html';
 const menu = (current, list) => list.map(p => `<a href="${href(p)}"${p === current ? ' aria-current="page"' : ''} data-en="${escape(p.label[0])}" data-ar="${escape(p.label[1])}">${escape(p.label[0])}</a>`).join('');
-const recolour = (css, colours) => css.replace(/#[0-9a-f]{3,8}\b|rgba?\([^)]*\)/gi, colour => colours[colour.toLowerCase()] || colour);
 
 // Validate feed syntax before producing a deployable copy of the static sites.
-for (const file of ['sources.json', 'data/news.json', 'data/jobs.json', 'data/status.json', 'data/editor.json', ...DIRECTORIES.map(file => 'data/' + file)]) {
+for (const file of DIRECTORIES.map(file => 'data/' + file)) {
   JSON.parse(await readFile(path.join(root, file), 'utf8'));
 }
 const layout = await readFile(path.join(root, 'pages', '_layout.html'), 'utf8');
 const worker = await readFile(path.join(root, 'scripts', 'sw.js'), 'utf8');
 
-// Where dist/ and dist-news/ go: the project by default. The server builds from a read-only copy into an empty folder of
+// Where dist/ goes: the project by default. The server builds from a read-only copy into an empty folder of
 // its own (BUILD_OUT, see platform/server/update-website.sh), so the build can change nothing but its output.
 const outRoot = process.env.BUILD_OUT ? path.resolve(process.env.BUILD_OUT) : root;
 for (const site of sites) {
   const output = path.join(outRoot, site.out);
-  if (path.dirname(output) !== path.resolve(outRoot) || !/^dist(-news)?$/.test(site.out)) throw new Error('Build output must be dist or dist-news in the output folder.');
+  if (path.dirname(output) !== path.resolve(outRoot) || site.out !== 'dist') throw new Error('Build output must be dist in the output folder.');
   await rm(output, { recursive: true, force: true });
   await mkdir(path.join(output, 'data'), { recursive: true });
   for (const file of site.files) {
@@ -128,17 +87,7 @@ for (const site of sites) {
   for (const file of site.data) await cp(path.join(root, 'data', file), path.join(output, 'data', file));
   // syriahc.com is the Android app's second site: the same Digital Asset Links file as app.syriahc.com.
   if (site.out === 'dist') await cp(path.join(root, 'platform', 'public', '.well-known'), path.join(output, '.well-known'), { recursive: true });
-  if (site.brandFiles) {
-    for (const file of ['logo.svg', 'favicon.svg', 'icon-192.png', 'icon-512.png', 'icon-maskable-512.png', 'apple-touch-icon.png', 'social-card.png']) {
-      await cp(path.join(root, site.brandFiles, file), path.join(output, 'assets', file));
-    }
-    await cp(path.join(root, site.brandFiles, 'manifest.webmanifest'), path.join(output, 'manifest.webmanifest'));
-  }
-  let css = await readFile(path.join(root, 'assets', 'style.css'), 'utf8');
-  if (site.colours) {
-    css = recolour(css, site.colours);
-    await writeFile(path.join(output, 'assets', 'style.css'), css);
-  }
+  const css = await readFile(path.join(root, 'assets', 'style.css'), 'utf8');
 
   // Cache-busting version from this site's CSS and the shared JS, so browsers fetch them again after every change.
   const version = createHash('sha256').update(await readFile(path.join(root, 'assets', 'app.js'))).update(css).digest('hex').slice(0, 10);

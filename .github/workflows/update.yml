@@ -1,4 +1,4 @@
-name: Update news and jobs
+name: Update directory
 
 on:
   schedule:
@@ -37,8 +37,6 @@ jobs:
         id: collect
         continue-on-error: true
         env:
-          # Optional: an approved ReliefWeb API appname (Settings → Secrets and variables → Actions → Variables).
-          RELIEFWEB_APPNAME: ${{ vars.RELIEFWEB_APPNAME }}
           # Optional: the booking platform's address, e.g. https://app.syriahc.com (set once it is online).
           PLATFORM_URL: ${{ vars.PLATFORM_URL }}
         run: python scripts/update.py
@@ -50,12 +48,11 @@ jobs:
           git remote set-url origin "https://x-access-token:${GH_TOKEN}@github.com/${{ github.repository }}.git"
           git config user.name "syriahealthcare-bot"
           git config user.email "actions@github.com"
-          git add data/news.json data/news.xml data/jobs.json data/jobs.xml data/status.json data/hospitals.json data/doctors.json data/labs.json \
-            data/pharmacies.json data/dentists.json data/blood-banks.json
+          git add data/hospitals.json data/doctors.json data/labs.json data/pharmacies.json data/dentists.json data/blood-banks.json
           if git diff --staged --quiet; then
             echo "Nothing changed."
           else
-            git commit -m "Update news and jobs ($(date -u +'%Y-%m-%d %H:%M UTC'))"
+            git commit -m "Update directory ($(date -u +'%Y-%m-%d %H:%M UTC'))"
             # Only the new, unpublished bot commit is rebased.
             for attempt in 1 2 3; do
               git pull --rebase origin main
@@ -71,5 +68,5 @@ jobs:
       - name: Report collection failure
         if: steps.collect.outcome == 'failure'
         run: |
-          echo "A content section has no reachable sources. Only previously verified, unexpired records within the retention window remain. See source status above." >> "$GITHUB_STEP_SUMMARY"
+          echo "A directory source could not be read; its previous list stays. See the warnings above." >> "$GITHUB_STEP_SUMMARY"
           exit 1
