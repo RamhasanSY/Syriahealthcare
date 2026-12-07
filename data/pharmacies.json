@@ -1,5 +1,5 @@
 {
-  "updated": "2026-12-04T09:43:58+00:00",
+  "updated": "2026-12-07T00:17:10+00:00",
   "source": "OpenStreetMap contributors (ODbL)",
   "items": [
     {
@@ -7101,6 +7101,16 @@
       "lon": 36.28716,
       "osm": true,
       "source_url": "https://www.openstreetmap.org/node/11301854170"
+    },
+    {
+      "name": "صيدلية الحبال",
+      "city": "Damascus",
+      "city_ar": "دمشق",
+      "address": "شارع عمر إبن الخطاب 15009250, دمشق",
+      "lat": 33.52773,
+      "lon": 36.29509,
+      "osm": true,
+      "source_url": "https://www.openstreetmap.org/node/14457160473"
     },
     {
       "name": "صيدلية الحكمة",
