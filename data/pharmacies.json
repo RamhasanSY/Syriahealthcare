@@ -1,5 +1,5 @@
 {
-  "updated": "2026-12-07T19:39:39+00:00",
+  "updated": "2026-12-08T18:31:40+00:00",
   "source": "OpenStreetMap contributors (ODbL)",
   "items": [
     {
@@ -16056,7 +16056,6 @@
     },
     {
       "name": "Fares Pharmacy",
-      "name_ar": "صيدلية الفارس",
       "city": "Tartus",
       "city_ar": "طرطوس",
       "address": "Homs - Tartus - Latakia 604",
@@ -16876,6 +16875,16 @@
       "lon": 35.89803,
       "osm": true,
       "source_url": "https://www.openstreetmap.org/node/10058112066"
+    },
+    {
+      "name": "صيدلية عروة",
+      "city": "Tartus",
+      "city_ar": "طرطوس",
+      "address": "حمص - طرطوس - اللاذقية",
+      "lat": 35.1968,
+      "lon": 35.96208,
+      "osm": true,
+      "source_url": "https://www.openstreetmap.org/node/14464631215"
     },
     {
       "name": "صيدلية علا محمد",
