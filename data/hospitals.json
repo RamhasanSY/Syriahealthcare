@@ -1,5 +1,5 @@
 {
-  "updated": "2026-12-11T23:34:31+00:00",
+  "updated": "2026-12-13T21:41:30+00:00",
   "source": "OpenStreetMap contributors (ODbL)",
   "items": [
     {
@@ -1862,6 +1862,17 @@
       "source_url": "https://www.openstreetmap.org/way/46148123"
     },
     {
+      "name": "Alhadi medical center",
+      "name_ar": "مجمع الهدى الطبي",
+      "city": "Damascus",
+      "city_ar": "دمشق",
+      "address": "",
+      "phone": "",
+      "emergency": false,
+      "osm": true,
+      "source_url": "https://www.openstreetmap.org/way/1528535057"
+    },
+    {
       "name": "Badee Hospital",
       "name_ar": "بديع حمودة الجراحي",
       "city": "Damascus",
@@ -2124,17 +2135,6 @@
       "emergency": false,
       "osm": true,
       "source_url": "https://www.openstreetmap.org/node/10023380105"
-    },
-    {
-      "name": "مجمع الهدى الطبي",
-      "name_ar": "مجمع الهدى الطبي",
-      "city": "Damascus",
-      "city_ar": "دمشق",
-      "address": "",
-      "phone": "",
-      "emergency": false,
-      "osm": true,
-      "source_url": "https://www.openstreetmap.org/way/1528535057"
     },
     {
       "name": "مخبر أمانة للتشريح المرضي",
