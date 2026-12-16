@@ -1,5 +1,5 @@
 {
-  "updated": "2026-12-15T01:51:03+00:00",
+  "updated": "2026-12-16T02:22:50+00:00",
   "source": "OpenStreetMap contributors (ODbL)",
   "items": [
     {
@@ -5290,15 +5290,6 @@
       "lon": 37.34216,
       "osm": true,
       "source_url": "https://www.openstreetmap.org/node/8449279317"
-    },
-    {
-      "name": "علاء تفتنازي",
-      "city": "Aleppo",
-      "city_ar": "حلب",
-      "lat": 36.19618,
-      "lon": 37.12133,
-      "osm": true,
-      "source_url": "https://www.openstreetmap.org/node/8742214617"
     },
     {
       "name": "علاء فتال",
