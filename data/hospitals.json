@@ -1,5 +1,5 @@
 {
-  "updated": "2026-12-16T17:17:06+00:00",
+  "updated": "2026-12-17T00:07:34+00:00",
   "source": "OpenStreetMap contributors (ODbL)",
   "items": [
     {
@@ -2641,6 +2641,17 @@
       "emergency": false,
       "osm": true,
       "source_url": "https://www.openstreetmap.org/way/97560448"
+    },
+    {
+      "name": "مستشفى رسل",
+      "name_ar": "مستشفى رسل",
+      "city": "Daraa",
+      "city_ar": "درعا",
+      "address": "",
+      "phone": "",
+      "emergency": false,
+      "osm": true,
+      "source_url": "https://www.openstreetmap.org/node/14497089301"
     },
     {
       "name": "مشفى الحراك",
