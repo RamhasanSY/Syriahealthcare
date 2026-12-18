@@ -1,5 +1,5 @@
 {
-  "updated": "2026-12-17T00:08:25+00:00",
+  "updated": "2026-12-18T22:02:11+00:00",
   "source": "OpenStreetMap contributors (ODbL)",
   "items": [
     {
@@ -594,6 +594,16 @@
       "lon": 36.67148,
       "osm": true,
       "source_url": "https://www.openstreetmap.org/node/14306870559"
+    },
+    {
+      "name": "Yazan Alhayani dental clinic",
+      "name_ar": "عيادة د. يزن الحياني",
+      "city": "Idlib",
+      "city_ar": "إدلب",
+      "lat": 35.86329,
+      "lon": 36.80454,
+      "osm": true,
+      "source_url": "https://www.openstreetmap.org/node/14499113321"
     },
     {
       "name": "خالد الحسن",
