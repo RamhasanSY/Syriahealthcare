@@ -1,5 +1,5 @@
 {
-  "updated": "2026-12-17T22:08:00+00:00",
+  "updated": "2026-12-18T12:49:45+00:00",
   "source": "OpenStreetMap contributors (ODbL)",
   "items": [
     {
@@ -3521,6 +3521,17 @@
       "emergency": false,
       "osm": true,
       "source_url": "https://www.openstreetmap.org/node/9895007217"
+    },
+    {
+      "name": "Aram Hospital",
+      "name_ar": "مشفى آرام التخصصي",
+      "city": "Idlib",
+      "city_ar": "إدلب",
+      "address": "",
+      "phone": "",
+      "emergency": false,
+      "osm": true,
+      "source_url": "https://www.openstreetmap.org/node/14500906001"
     },
     {
       "name": "Atmeh Burn-Unit Hospital",
