@@ -1,5 +1,5 @@
 {
-  "updated": "2026-12-18T22:02:11+00:00",
+  "updated": "2026-12-20T12:22:43+00:00",
   "source": "OpenStreetMap contributors (ODbL)",
   "items": [
     {
@@ -195,6 +195,19 @@
       "lon": 36.29316,
       "osm": true,
       "source_url": "https://www.openstreetmap.org/node/9668430282"
+    },
+    {
+      "name": "Dental & Beauty Clinic",
+      "name_ar": "دينتال كلينك",
+      "city": "Damascus",
+      "city_ar": "دمشق",
+      "address": "شارع خالد ابن الوليد",
+      "phone": "0993537557",
+      "hours": "Sa-Th 10:30-20:30",
+      "lat": 33.50616,
+      "lon": 36.29518,
+      "osm": true,
+      "source_url": "https://www.openstreetmap.org/node/14503370401"
     },
     {
       "name": "Dr Arda Guiragossian",
