@@ -1,5 +1,5 @@
 {
-  "updated": "2026-12-28T16:42:52+00:00",
+  "updated": "2026-12-29T01:55:46+00:00",
   "source": "OpenStreetMap contributors (ODbL)",
   "items": [
     {
@@ -4676,6 +4676,15 @@
       "lon": 37.14207,
       "osm": true,
       "source_url": "https://www.openstreetmap.org/node/13621273601"
+    },
+    {
+      "name": "صيدلية شارع النيل",
+      "city": "Aleppo",
+      "city_ar": "حلب",
+      "lat": 36.22102,
+      "lon": 37.12947,
+      "osm": true,
+      "source_url": "https://www.openstreetmap.org/node/14529934102"
     },
     {
       "name": "صيدلية شاملا",
