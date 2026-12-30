@@ -1,5 +1,5 @@
 {
-  "updated": "2026-12-29T23:41:11+00:00",
+  "updated": "2026-12-30T14:22:18+00:00",
   "source": "OpenStreetMap contributors (ODbL)",
   "items": [
     {
@@ -4414,17 +4414,6 @@
       "source_url": "https://www.openstreetmap.org/way/351273248"
     },
     {
-      "name": "unmarked",
-      "name_ar": "unmarked",
-      "city": "Rif Dimashq",
-      "city_ar": "ريف دمشق",
-      "address": "",
-      "phone": "",
-      "emergency": false,
-      "osm": true,
-      "source_url": "https://www.openstreetmap.org/way/1506937134"
-    },
-    {
       "name": "Yahya Hospital",
       "name_ar": "مشفى يحيى التخصصي",
       "city": "Rif Dimashq",
@@ -4808,6 +4797,17 @@
       "emergency": false,
       "osm": true,
       "source_url": "https://www.openstreetmap.org/node/13845625267"
+    },
+    {
+      "name": "مشفى دوما الوطني",
+      "name_ar": "مشفى دوما الوطني",
+      "city": "Rif Dimashq",
+      "city_ar": "ريف دمشق",
+      "address": "شارع الجلاء",
+      "phone": "",
+      "emergency": false,
+      "osm": true,
+      "source_url": "https://www.openstreetmap.org/way/1506937134"
     },
     {
       "name": "مشفى رنكوس Rankous hospital",
