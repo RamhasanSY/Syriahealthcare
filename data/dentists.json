@@ -1,5 +1,5 @@
 {
-  "updated": "2027-01-01T14:58:57+00:00",
+  "updated": "2027-01-01T23:40:36+00:00",
   "source": "OpenStreetMap contributors (ODbL)",
   "items": [
     {
@@ -64,6 +64,17 @@
       "lon": 37.15593,
       "osm": true,
       "source_url": "https://www.openstreetmap.org/node/4924439121"
+    },
+    {
+      "name": "gold den",
+      "name_ar": "مخبر تعويضات سنيه",
+      "city": "Aleppo",
+      "city_ar": "حلب",
+      "address": "شارع البحتري",
+      "lat": 36.20555,
+      "lon": 37.14292,
+      "osm": true,
+      "source_url": "https://www.openstreetmap.org/node/14539320201"
     },
     {
       "name": "Smile",
@@ -160,15 +171,6 @@
       "lon": 37.09554,
       "osm": true,
       "source_url": "https://www.openstreetmap.org/node/10074511053"
-    },
-    {
-      "name": "مخبر غولد تعويضات سنيه",
-      "city": "Aleppo",
-      "city_ar": "حلب",
-      "lat": 36.20555,
-      "lon": 37.14292,
-      "osm": true,
-      "source_url": "https://www.openstreetmap.org/node/14539320201"
     },
     {
       "name": "Nizar Abou Assaf Dentist Liboratory",
